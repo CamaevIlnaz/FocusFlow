@@ -15,7 +15,6 @@ import { useState, type ReactNode } from 'react';
 import { GlassButton, GlassTabs } from '@/components/liquid-glass';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -29,7 +28,7 @@ import { BACKGROUNDS, type BackgroundPreset } from '../../shared/backgrounds';
 import { useApp } from '../state/store';
 import { bridge } from '../state/bridge';
 import { playSound } from '../sound';
-import { Named, NumberField, Panel, Row } from './ui';
+import { DateTimeField, Named, NumberField, Panel, Row } from './ui';
 
 type Section = 'pomodoro' | 'water' | 'sound' | 'look' | 'app';
 
@@ -290,29 +289,27 @@ export function Settings() {
             </Group>
             <Group title="Тихие часы">
               <Row title="Начало напоминаний">
-                <GlassInput
+                <DateTimeField
                   aria-label="Время начала напоминаний"
                   type="time"
                   required
                   size="sm"
-                  clearable={false}
                   className="!w-28"
                   value={h.startTime}
-                  onValueChange={(next: string) => {
+                  onChange={(next) => {
                     if (next) update('hydration', { startTime: next });
                   }}
                 />
               </Row>
               <Row title="Окончание напоминаний">
-                <GlassInput
+                <DateTimeField
                   aria-label="Время окончания напоминаний"
                   type="time"
                   required
                   size="sm"
-                  clearable={false}
                   className="!w-28"
                   value={h.endTime}
-                  onValueChange={(next: string) => {
+                  onChange={(next) => {
                     if (next) update('hydration', { endTime: next });
                   }}
                 />

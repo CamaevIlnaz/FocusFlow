@@ -40,7 +40,7 @@ import type { Task } from '../../shared/types';
 import { dateKey, dayLabel, fromDateKey, shiftDay } from '../../shared/time';
 import { useApp } from '../state/store';
 import { Calendar } from './Calendar';
-import { IconGlassButton, NamedCheckbox, Panel } from './ui';
+import { DateTimeField, IconGlassButton, NamedCheckbox, Panel } from './ui';
 
 function FieldLabel({ children, hint }: { children: string; hint?: string }) {
   return (
@@ -113,26 +113,19 @@ function TaskDialog({
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <FieldLabel>Дата</FieldLabel>
-              <GlassInput
+              <DateTimeField
                 type="date"
                 required
                 min="2000-01-01"
                 max="2099-12-31"
-                clearable={false}
                 className="!w-full"
                 value={taskDate}
-                onValueChange={(next: string) => setTaskDate(next)}
+                onChange={setTaskDate}
               />
             </label>
             <label className="block">
               <FieldLabel hint="необязательно">Время</FieldLabel>
-              <GlassInput
-                type="time"
-                clearable={false}
-                className="!w-full"
-                value={time}
-                onValueChange={(next: string) => setTime(next)}
-              />
+              <DateTimeField type="time" className="!w-full" value={time} onChange={setTime} />
             </label>
           </div>
           <GlassDialogFooter>
@@ -194,15 +187,14 @@ function MoveDialog({
         >
           <label className="block">
             <FieldLabel>Выберите день</FieldLabel>
-            <GlassInput
+            <DateTimeField
               type="date"
               required
               min="2000-01-01"
               max="2099-12-31"
-              clearable={false}
               className="!w-full"
               value={moveDate}
-              onValueChange={(next: string) => setMoveDate(next)}
+              onChange={setMoveDate}
             />
           </label>
           <GlassDialogFooter>
