@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+/* Cal Sans, the kit's display face: the wordmark only (it has no Cyrillic). */
+@import '@fontsource/cal-sans/latin-400.css';
+
+/* The app is always dark: it sits over a photo or a video. `dark:` follows <html data-theme="dark">,
+   and the Liquid Glass controls read the same attribute. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans:
+    'Geist Variable', 'Segoe UI Variable', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  /* One weight (400): never with font-semibold. */
+  --font-display: 'Cal Sans', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* The kit's type scale (Liquid Glass, src/styles.css): one size per role, in rem. */
+  --text-micro: 0.6875rem; /* 11px: badges, eyebrows in caps */
+  --text-micro--line-height: 1.5;
+  --text-caption: 0.75rem; /* 12px: captions, meta */
+  --text-caption--line-height: 1.5;
+  --text-ui: 0.8125rem; /* 13px: controls, secondary labels */
+  --text-ui--line-height: 1.5;
+  --text-body-sm: 0.875rem; /* 14px: list items */
+  --text-body-sm--line-height: 1.5;
+  --text-body: 0.9375rem; /* 15px: running text */
+  --text-body--line-height: 1.6;
+  --text-lead: 1.0625rem; /* 17px: card titles */
+  --text-lead--line-height: 1.35;
+  --text-title: 1.375rem; /* 22px: page titles */
+  --text-title--line-height: 1.25;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --color-focus: #ff7a59;
+  --color-break: #34c759;
+  --color-long: #64d2ff;
+  --color-water: #3291ff;
+}
+
+:root {
+  color-scheme: dark;
+  /* Set from the appearance settings. */
+  --bg-dimming: 0.35;
+  --panel-alpha: 0.42;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: #0d0e10;
+  color: white;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+::selection {
+  background: rgb(50 145 255 / 0.45);
+}
+
+/* A plain panel: the layout box the glass controls sit on (the kit keeps glass for controls). */
+.panel {
+  background: rgb(14 16 20 / var(--panel-alpha));
+  border: 1px solid rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 24px 60px -24px rgb(0 0 0 / 0.55);
+}
+
+/* The timer's ring (the kit's activity ring): a conic fill through a round hole, whose share
+   glides between ticks. */
+@property --ring {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.ring {
+  --hole: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+  background: conic-gradient(
+    var(--ring-colour) calc(var(--ring) * 100%),
+    color-mix(in srgb, var(--ring-colour) 18%, transparent) 0
+  );
+  mask-image: var(--hole);
+  transition: --ring 0.5s linear;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+@keyframes ring-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+.ring-breathe {
+  animation: ring-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes drop-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+.drop-rise {
+  animation: drop-rise 0.5s var(--ease-out) both;
+}

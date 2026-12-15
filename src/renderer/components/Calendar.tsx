@@ -1,9 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { dateKey, fromDateKey } from '../../shared/time';
-import { IconButton } from './Shared';
-import styles from './Tasks.module.css';
 
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+/** A month grid. Plain buttons: it lives inside a glass popover, which is the glass. */
 export function Calendar({
   selected,
   onSelect,
@@ -15,6 +17,8 @@ export function Calendar({
     const d = fromDateKey(selected);
     return new Date(d.getFullYear(), d.getMonth(), 1, 12);
   });
+  // The title opens the months of the year, in place of the system's month picker.
+  const [months, setMonths] = useState(false);
   const start = new Date(month);
   start.setDate(1 - ((month.getDay() + 6) % 7));
   const days = Array.from({ length: 42 }, (_, i) => {
@@ -25,48 +29,89 @@ export function Calendar({
   const today = dateKey();
   const move = (offset: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + offset, 1, 12));
+  const nav =
+    'grid size-8 cursor-pointer place-items-center rounded-full bg-current/10 hover:bg-current/15 outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-4';
   return (
-    <div className={styles.calendar}>
-      <div className={styles.calendarHead}>
-        <IconButton label="Предыдущий месяц" onClick={() => move(-1)}>
-          <ChevronLeft size={17} />
-        </IconButton>
-        <label className={styles.monthPicker}>
-          <span>{month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span>
-          <input
-            aria-label="Выбрать месяц и год"
-            type="month"
-            min="2000-01"
-            max="2099-12"
-            value={`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`}
-            onChange={(e) => {
-              if (e.target.value) setMonth(fromDateKey(`${e.target.value}-01`));
-            }}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          className={nav}
+          aria-label={months ? 'Предыдущий год' : 'Предыдущий месяц'}
+          onClick={() => move(months ? -12 : -1)}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          type="button"
+          aria-label="Выбрать месяц и год"
+          aria-expanded={months}
+          className="flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-body-sm font-semibold capitalize outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-3.5"
+          onClick={() => setMonths(!months)}
+        >
+          {months
+            ? month.getFullYear()
+            : `${month.toLocaleDateString('ru-RU', { month: 'long' })} ${month.getFullYear()}`}
+          <ChevronDown
+            className={`opacity-60 transition-transform ${months ? 'rotate-180' : ''}`}
           />
-        </label>
-        <IconButton label="Следующий месяц" onClick={() => move(1)}>
-          <ChevronRight size={17} />
-        </IconButton>
+        </button>
+        <button
+          type="button"
+          className={nav}
+          aria-label={months ? 'Следующий год' : 'Следующий месяц'}
+          onClick={() => move(months ? 12 : 1)}
+        >
+          <ChevronRight />
+        </button>
       </div>
-      <div className={styles.calendarGrid}>
-        {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((day) => (
-          <span className={styles.weekday} key={day}>
+      {months && (
+        // Months of the shown year, in place of the system's month picker.
+        <div className="grid grid-cols-3 gap-1.5 py-1">
+          {MONTHS.map((name, index) => {
+            const chosen = index === month.getMonth();
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={chosen}
+                className={`h-11 cursor-pointer rounded-2xl text-ui capitalize outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${chosen ? 'bg-[#0a84ff] font-semibold text-white' : 'bg-current/[0.06] hover:bg-current/15'}`}
+                onClick={() => {
+                  setMonth(new Date(month.getFullYear(), index, 1, 12));
+                  setMonths(false);
+                }}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className={`grid grid-cols-7 gap-0.5 text-center ${months ? 'hidden' : ''}`}>
+        {WEEKDAYS.map((day) => (
+          <span key={day} className="py-1 text-micro font-medium opacity-45">
             {day}
           </span>
         ))}
         {days.map((day) => {
           const key = dateKey(day);
+          const chosen = key === selected;
+          const outside = day.getMonth() !== month.getMonth();
           return (
             <button
               key={key}
               type="button"
-              className={`${day.getMonth() !== month.getMonth() ? styles.outside : ''} ${key === selected ? styles.selectedDay : ''} ${key === today ? styles.today : ''}`}
+              className={`relative grid h-8 cursor-pointer place-items-center rounded-full text-ui tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${
+                chosen
+                  ? 'bg-[#0a84ff] font-semibold text-white'
+                  : `hover:bg-current/10 ${outside ? 'opacity-35' : ''}`
+              } ${key === today && !chosen ? 'font-semibold text-[#4ea3ff]' : ''}`}
               aria-label={day.toLocaleDateString('ru-RU', {
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
               })}
-              aria-pressed={key === selected}
+              aria-pressed={chosen}
               onClick={() => onSelect(key)}
             >
               {day.getDate()}
@@ -74,7 +119,11 @@ export function Calendar({
           );
         })}
       </div>
-      <button className={styles.goToday} onClick={() => onSelect(today)}>
+      <button
+        type="button"
+        className="mt-1 h-9 cursor-pointer rounded-full bg-current/10 text-ui font-semibold hover:bg-current/15"
+        onClick={() => onSelect(today)}
+      >
         Вернуться к сегодняшнему дню
       </button>
     </div>

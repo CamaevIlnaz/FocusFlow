@@ -7,3 +7,5 @@ coverage/
 .env*
 !.env.example
 test-results/
+src-tauri/target/
+src-tauri/gen/schemas/

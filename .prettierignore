@@ -6,3 +6,6 @@ coverage
 public/assets
 build
 test-results
+src-tauri/target
+src-tauri/gen
+src/renderer/components/liquid-glass

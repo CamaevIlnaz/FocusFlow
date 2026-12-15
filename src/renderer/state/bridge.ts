@@ -1,9 +1,30 @@
+import { invoke, isTauri } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { AppData, AppEvent, Bridge } from '../../shared/types';
 import { createDefaultData } from '../../shared/defaults';
 import { restoreData, parseAction } from '../../shared/validation';
 import { reduce, tick } from '../../shared/engine';
 
-// The web preview uses the same engine; installed builds always use Electron Store.
+/** A Tauri event as a plain subscription the UI can drop at once. */
+function on<T>(name: string, listener: (payload: T) => void): () => void {
+  const off: Promise<UnlistenFn> = listen<T>(name, (event) => listener(event.payload));
+  return () => void off.then((unlisten) => unlisten());
+}
+
+// The desktop app: the state lives in Rust (src-tauri), which validates and saves every action.
+function tauriBridge(): Bridge {
+  return {
+    load: () => invoke<AppData>('load'),
+    dispatch: (action) => invoke<AppData>('dispatch', { action }),
+    subscribe: (listener) => on<AppData>('focusflow:state', listener),
+    onEvent: (listener) => on<AppEvent>('focusflow:event', listener),
+    onNavigate: (listener) => on<'home' | 'settings'>('focusflow:navigate', listener),
+    window: (action) => invoke('window_action', { action }),
+    pickBackground: () => invoke<string | null>('pick_background'),
+  };
+}
+
+// The web preview runs the same engine in TypeScript and keeps its data in localStorage.
 function webBridge(): Bridge {
   let data: AppData;
   try {
@@ -79,4 +100,6 @@ function webBridge(): Bridge {
   };
 }
 
-export const bridge: Bridge = window.focusflow ?? webBridge();
+/** True inside the desktop app: window buttons, tray and system notifications exist there. */
+export const desktop = isTauri();
+export const bridge: Bridge = desktop ? tauriBridge() : webBridge();
