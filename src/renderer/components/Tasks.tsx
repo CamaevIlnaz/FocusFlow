@@ -40,7 +40,8 @@ import type { Task } from '../../shared/types';
 import { dateKey, dayLabel, fromDateKey, shiftDay } from '../../shared/time';
 import { useApp } from '../state/store';
 import { Calendar } from './Calendar';
-import { DateTimeField, IconGlassButton, NamedCheckbox, Panel } from './ui';
+import { DateField, TimeField } from './pickers';
+import { IconGlassButton, NamedCheckbox, Panel } from './ui';
 
 function FieldLabel({ children, hint }: { children: string; hint?: string }) {
   return (
@@ -111,22 +112,14 @@ function TaskDialog({
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block">
+            <div className="min-w-0">
               <FieldLabel>Дата</FieldLabel>
-              <DateTimeField
-                type="date"
-                required
-                min="2000-01-01"
-                max="2099-12-31"
-                className="!w-full"
-                value={taskDate}
-                onChange={setTaskDate}
-              />
-            </label>
-            <label className="block">
+              <DateField label="Дата" value={taskDate} onChange={setTaskDate} />
+            </div>
+            <div className="min-w-0">
               <FieldLabel hint="необязательно">Время</FieldLabel>
-              <DateTimeField type="time" className="!w-full" value={time} onChange={setTime} />
-            </label>
+              <TimeField label="Время" optional minuteStep={5} value={time} onChange={setTime} />
+            </div>
           </div>
           <GlassDialogFooter>
             <GlassDialogClose>Отмена</GlassDialogClose>
@@ -185,18 +178,10 @@ function MoveDialog({
             }
           }}
         >
-          <label className="block">
+          <div>
             <FieldLabel>Выберите день</FieldLabel>
-            <DateTimeField
-              type="date"
-              required
-              min="2000-01-01"
-              max="2099-12-31"
-              className="!w-full"
-              value={moveDate}
-              onChange={setMoveDate}
-            />
-          </label>
+            <DateField label="Новая дата" value={moveDate} onChange={setMoveDate} />
+          </div>
           <GlassDialogFooter>
             <GlassDialogClose>Отмена</GlassDialogClose>
             <GlassDialogClose

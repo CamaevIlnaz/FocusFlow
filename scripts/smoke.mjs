@@ -113,16 +113,29 @@ try {
   ]) {
     await page.getByRole('button', { name: 'Добавить задачу', exact: true }).click();
     await page.getByRole('textbox', { name: 'Что запланируем?' }).fill(title);
-    if (title === 'Встреча с командой') await page.getByLabel('Время необязательно').fill('14:00');
+    if (title === 'Встреча с командой') {
+      // The time is set on the glass reels (GlassDateReel), not in a native time field.
+      await page.getByRole('button', { name: /^Время:/ }).click();
+      await page.getByRole('spinbutton', { name: 'час' }).focus();
+      await page.keyboard.type('14');
+      await page.getByRole('spinbutton', { name: 'минута' }).focus();
+      await page.keyboard.type('00');
+      await page.getByRole('button', { name: 'Готово', exact: true }).click();
+      await page.getByRole('button', { name: 'Время: 14:00' }).waitFor();
+    }
     await page.getByRole('button', { name: 'Добавить задачу', exact: true }).last().click();
-    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.locator('[data-slot="dialog-content"]').waitFor({ state: 'hidden' });
   }
+  assert.equal(
+    (await state(page)).tasks.find((t) => t.title === 'Встреча с командой').time,
+    '14:00',
+  );
   await page.getByRole('checkbox', { name: 'Отметить выполненной: Подготовить отчёт' }).click();
   assert.equal((await state(page)).tasks.filter((task) => task.completed).length, 1);
   await page.getByRole('button', { name: 'План на неделю', exact: true }).click();
   await page.getByRole('textbox', { name: 'Что запланируем?' }).fill('Составить план на неделю');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.locator('[data-slot="dialog-content"]').waitFor({ state: 'hidden' });
   assert.ok((await state(page)).tasks.some((task) => task.title === 'Составить план на неделю'));
   await page.getByRole('button', { name: 'Открыть календарь' }).click();
   await page.getByRole('button', { name: 'Следующий месяц' }).click();
@@ -148,7 +161,7 @@ try {
   assert.equal(ordered[1].title, 'Встреча с командой');
   await page.getByRole('button', { name: 'Перенести невыполненные', exact: true }).click();
   await page.getByRole('button', { name: 'Перенести задачи', exact: true }).click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.locator('[data-slot="dialog-content"]').waitFor({ state: 'hidden' });
   const moved = await state(page);
   const movedTasks = moved.tasks.filter((task) => !task.completed);
   assert.equal(new Set(movedTasks.map((task) => task.date)).size, 1);
@@ -167,12 +180,12 @@ try {
     .getByRole('textbox', { name: 'Что запланируем?' })
     .fill('Временная задача для проверки удаления');
   await page.getByRole('button', { name: 'Добавить задачу', exact: true }).last().click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.locator('[data-slot="dialog-content"]').waitFor({ state: 'hidden' });
   await page
     .getByRole('button', { name: 'Временная задача для проверки удаления', exact: true })
     .click();
   await page.getByRole('button', { name: 'Удалить', exact: true }).click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.locator('[data-slot="dialog-content"]').waitFor({ state: 'hidden' });
   assert.equal((await state(page)).tasks.length, 4);
   console.log('✓ Drag and Drop, доступное изменение порядка, перенос невыполненных и удаление');
 

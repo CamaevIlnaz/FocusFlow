@@ -28,7 +28,8 @@ import { BACKGROUNDS, type BackgroundPreset } from '../../shared/backgrounds';
 import { useApp } from '../state/store';
 import { bridge } from '../state/bridge';
 import { playSound } from '../sound';
-import { DateTimeField, Named, NumberField, Panel, Row } from './ui';
+import { TimeField } from './pickers';
+import { Named, NumberField, Panel, Row } from './ui';
 
 type Section = 'pomodoro' | 'water' | 'sound' | 'look' | 'app';
 
@@ -289,10 +290,8 @@ export function Settings() {
             </Group>
             <Group title="Тихие часы">
               <Row title="Начало напоминаний">
-                <DateTimeField
-                  aria-label="Время начала напоминаний"
-                  type="time"
-                  required
+                <TimeField
+                  label="Время начала напоминаний"
                   size="sm"
                   className="!w-28"
                   value={h.startTime}
@@ -302,10 +301,8 @@ export function Settings() {
                 />
               </Row>
               <Row title="Окончание напоминаний">
-                <DateTimeField
-                  aria-label="Время окончания напоминаний"
-                  type="time"
-                  required
+                <TimeField
+                  label="Время окончания напоминаний"
                   size="sm"
                   className="!w-28"
                   value={h.endTime}

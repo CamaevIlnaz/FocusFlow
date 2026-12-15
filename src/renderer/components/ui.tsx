@@ -1,12 +1,4 @@
-import { CalendarDays, Clock3 } from 'lucide-react';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type HTMLAttributes,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { GlassButton, type GlassButtonProps } from '@/components/liquid-glass';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { Checkbox, type CheckboxProps } from '@/components/liquid-glass/controls/Checkbox';
@@ -91,43 +83,6 @@ export function Row({
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
-  );
-}
-
-/**
- * A date or time in a glass field. Clicking anywhere on it opens the system picker (the native
- * icon is hidden: it was an extra, unstyled tab stop); the keyboard edits the segments as usual,
- * and Alt+↓ opens the picker.
- */
-export function DateTimeField({
-  type,
-  value,
-  onChange,
-  className = '',
-  ...rest
-}: Omit<ComponentProps<typeof GlassInput>, 'type' | 'value' | 'onValueChange' | 'onChange'> & {
-  type: 'date' | 'time';
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <GlassInput
-      type={type}
-      clearable={false}
-      className={className}
-      inputClassName="datetime-field tabular-nums"
-      end={type === 'date' ? <CalendarDays /> : <Clock3 />}
-      value={value}
-      onValueChange={(next: string) => onChange(next)}
-      onClick={(event) => {
-        try {
-          event.currentTarget.showPicker();
-        } catch {
-          // Not allowed here (no user gesture): typing still works.
-        }
-      }}
-      {...rest}
-    />
   );
 }
 
