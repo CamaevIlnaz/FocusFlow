@@ -18,6 +18,12 @@ export interface BackgroundPreset {
   poster: string;
   /** Page of the work on its source site, for credit. */
   page?: string;
+  /**
+   * Things in the picture that stand in front of the app: a cut-out of the same picture
+   * (transparent elsewhere, same size), drawn over the panels. `left` is where, across the
+   * picture (0…1), the panels may begin, so the cut-out overlaps their edge and nothing else.
+   */
+  scene?: { front: string; width: number; height: number; left: number };
 }
 
 const pexels = (id: number, title: string, slug: string): BackgroundPreset => ({
@@ -48,6 +54,8 @@ export const BACKGROUNDS: readonly BackgroundPreset[] = [
     source: 'local',
     src: './assets/cozy-desk.png',
     poster: './assets/cozy-desk.png',
+    // The sleeping cat and the Stark mug sit in front of the panels, the panels begin at the mug.
+    scene: { front: './assets/cozy-desk-front.png', width: 1536, height: 1024, left: 0.235 },
   },
   {
     id: 'forest',

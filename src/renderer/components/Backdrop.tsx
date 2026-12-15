@@ -61,9 +61,38 @@ export function Backdrop() {
           onError={onError}
         />
       )}
-      {/* Dimming and a soft vignette keep the panels readable over any picture. */}
+      <Shade />
+    </div>
+  );
+}
+
+/** Dimming and a soft vignette keep the panels readable over any picture. */
+function Shade() {
+  return (
+    <>
       <div className="absolute inset-0 bg-black" style={{ opacity: 'var(--bg-dimming)' }} />
       <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_10%,transparent_40%,rgb(0_0_0/0.45))]" />
+    </>
+  );
+}
+
+/**
+ * The part of the picture that stands in front of the panels (the cat and the mug): the same
+ * picture cut out, laid exactly over it, with the same shade so the two read as one photo.
+ * It never takes the pointer, so whatever it overlaps stays clickable.
+ */
+export function SceneFront({ src }: { src: string }) {
+  const mask = { maskImage: `url("${src}")`, maskSize: 'cover', maskPosition: 'center' };
+  return (
+    <div
+      aria-hidden
+      data-scene-front
+      className="pointer-events-none fixed inset-0 z-[5] overflow-hidden"
+    >
+      <img className="drop-rise size-full object-cover" src={src} alt="" draggable={false} />
+      <div className="drop-rise absolute inset-0" style={mask}>
+        <Shade />
+      </div>
     </div>
   );
 }

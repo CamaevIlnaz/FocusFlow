@@ -3,7 +3,8 @@ import type { CSSProperties } from 'react';
 import { GlassToaster } from '@/components/liquid-glass/glass-toast';
 import { useApp } from './state/store';
 import { bridge, desktop } from './state/bridge';
-import { Backdrop } from './components/Backdrop';
+import { Backdrop, SceneFront } from './components/Backdrop';
+import { useScene } from './state/background';
 import { Timer } from './components/Timer';
 import { Hydration } from './components/Hydration';
 import { Tasks } from './components/Tasks';
@@ -41,6 +42,7 @@ export function App() {
   const page = useApp((s) => s.page);
   const navigate = useApp((s) => s.navigate);
   const ready = useApp((s) => s.ready);
+  const scene = useScene();
   const variables = {
     '--bg-dimming': appearance.dimming,
     // «Плотность панелей» 0.45…0.98 → the plain panels' fill.
@@ -97,7 +99,10 @@ export function App() {
         )}
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col px-3 pb-3">
+      <main
+        className="flex min-h-0 flex-1 flex-col px-3 pb-3"
+        style={scene ? { paddingLeft: scene.left } : undefined}
+      >
         {!ready ? (
           <div className="m-auto flex flex-col items-center gap-3 text-white/70">
             <Leaf className="size-7" strokeWidth={1.2} />
@@ -106,7 +111,10 @@ export function App() {
         ) : (
           // On a large screen the content keeps a comfortable size in the middle, and the
           // background shows on every side; in a small window it fills the window as before.
-          <div className="mx-auto my-auto flex max-h-[760px] min-h-0 w-full max-w-[1120px] flex-1 flex-col">
+          // A scene (the cat and the mug) sets where the content starts instead.
+          <div
+            className={`${scene ? 'mr-auto' : 'mx-auto'} my-auto flex max-h-[760px] min-h-0 w-full max-w-[1120px] flex-1 flex-col`}
+          >
             {page === 'settings' ? (
               <Settings />
             ) : (
@@ -121,6 +129,8 @@ export function App() {
           </div>
         )}
       </main>
+
+      {ready && scene && <SceneFront src={scene.front} />}
 
       <GlassToaster
         side="bottom"
