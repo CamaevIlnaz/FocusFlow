@@ -48,10 +48,15 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
   render() {
     if (this.state.error)
       return (
-        <div className="error-screen">
-          <h1>Нужна небольшая пауза</h1>
-          <p>Не удалось отобразить приложение. Сохранённые данные останутся на месте.</p>
-          <button className="accent-button" onClick={() => location.reload()}>
+        <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#0d0e10] p-8 text-center text-white">
+          <h1 className="text-xl font-semibold">Нужна небольшая пауза</h1>
+          <p className="text-sm text-white/60">
+            Не удалось отобразить приложение. Сохранённые данные останутся на&nbsp;месте.
+          </p>
+          <button
+            className="mt-2 h-10 cursor-pointer rounded-full bg-white px-5 text-sm font-semibold text-black"
+            onClick={() => location.reload()}
+          >
             Открыть заново
           </button>
         </div>

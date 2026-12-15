@@ -1,6 +1,7 @@
 import { createDefaultData, DEFAULT_SETTINGS } from './defaults';
 import type { Action, AppData, Settings, Task } from './types';
 import { dateKey, fromDateKey } from './time';
+import { BACKGROUND_IDS } from './backgrounds';
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -67,7 +68,11 @@ export function normalizeSettings(value: unknown): Settings {
       volume: number(n.volume, d.notifications.volume, 0, 1, false),
     },
     appearance: {
-      background: a.background === 'forest' || a.background === 'custom' ? a.background : 'cozy',
+      background:
+        typeof a.background === 'string' &&
+        (a.background === 'custom' || BACKGROUND_IDS.has(a.background))
+          ? a.background
+          : 'cozy',
       customBackground:
         typeof a.customBackground === 'string' &&
         a.customBackground.length < 20_000_000 &&

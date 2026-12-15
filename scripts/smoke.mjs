@@ -35,10 +35,12 @@ async function launch() {
   );
   await page.context().setOffline(true);
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('requestfailed', (request) =>
-    errors.push(`${request.url()}: ${request.failure()?.errorText}`),
-  );
-  await page.getByRole('heading', { name: 'Фокус', exact: true }).waitFor();
+  // Online backgrounds (Pexels, Mixkit) cannot load in this offline run: that is expected.
+  page.on('requestfailed', (request) => {
+    if (/^https:\/\/(images\.pexels\.com|assets\.mixkit\.co)\//.test(request.url())) return;
+    errors.push(`${request.url()}: ${request.failure()?.errorText}`);
+  });
+  await page.getByRole('timer').waitFor();
   return page;
 }
 async function state(page) {
@@ -76,9 +78,11 @@ try {
   await page.getByRole('button', { name: 'Сбросить таймер' }).click();
   assert.equal((await state(page)).timer.remainingMs, 1_500_000);
   await page.getByRole('button', { name: 'Пропустить текущий этап' }).click();
-  await page.getByRole('heading', { name: 'Короткий отдых', exact: true }).waitFor();
+  assert.equal((await state(page)).timer.mode, 'short');
+  await page.getByText('Короткий отдых', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Пропустить текущий этап' }).click();
-  await page.getByRole('heading', { name: 'Фокус', exact: true }).waitFor();
+  assert.equal((await state(page)).timer.mode, 'focus');
+  await page.getByText('Время концентрации', { exact: true }).waitFor();
   console.log('✓ Запуск, пауза, продолжение, сброс и пропуск этапов');
 
   await page.getByRole('button', { name: 'Выпить сейчас' }).click();
@@ -121,7 +125,7 @@ try {
   assert.equal(ordered[1].title, 'Доработать макеты');
   await mockupTask.hover();
   await page.getByRole('button', { name: 'Действия: Доработать макеты', exact: true }).click();
-  await page.getByRole('button', { name: 'Переместить ниже', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Переместить ниже', exact: true }).click();
   ordered = (await state(page)).tasks.slice().sort((a, b) => a.order - b.order);
   assert.equal(ordered[1].title, 'Встреча с командой');
   await page.getByRole('button', { name: 'Перенести невыполненные', exact: true }).click();
@@ -156,9 +160,11 @@ try {
   await page.getByLabel('Продолжительность работы', { exact: true }).fill('30');
   await page.getByLabel('Продолжительность работы', { exact: true }).press('Tab');
   assert.equal((await state(page)).settings.pomodoro.focusMinutes, 30);
+  await page.getByRole('radio', { name: 'Фон', exact: true }).click();
   await page.getByRole('switch', { name: 'Плавные анимации' }).click();
   assert.equal((await state(page)).settings.appearance.animations, false);
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+  await page.getByRole('radio', { name: 'Система', exact: true }).click();
   await page.getByRole('switch', { name: 'Поверх остальных окон' }).click();
   assert.equal((await state(page)).settings.app.alwaysOnTop, true);
   assert.equal(
@@ -169,13 +175,10 @@ try {
   );
   await page.getByRole('switch', { name: 'Поверх остальных окон' }).click();
   assert.equal((await state(page)).settings.app.alwaysOnTop, false);
+  await page.getByRole('radio', { name: 'Фон', exact: true }).click();
   await page.getByRole('button', { name: 'Тишина леса' }).click();
   assert.equal((await state(page)).settings.appearance.background, 'forest');
   await page.getByRole('button', { name: 'Уютный вечер' }).click();
-  await page
-    .locator('header')
-    .filter({ has: page.getByRole('heading', { name: 'Настройки', exact: true }) })
-    .scrollIntoViewIfNeeded();
   await page.screenshot({ path: resolve('test-results/screenshots/settings.png'), scale: 'css' });
   await page.getByRole('button', { name: 'Назад', exact: true }).click();
   console.log('✓ Автосохранение настроек и смена фона');
@@ -206,10 +209,11 @@ try {
   await page.getByRole('heading', { name: 'Время выпить воду!' }).waitFor();
   await page.waitForTimeout(3600);
   await page.screenshot({ path: resolve('test-results/screenshots/main.png'), scale: 'css' });
-  const cta = await page
+  // The main action is Liquid Glass: the engine has drawn its glass (WebGL2 is available).
+  const glass = await page
     .getByRole('button', { name: 'Приостановить таймер' })
-    .evaluate((element) => getComputedStyle(element).backgroundImage);
-  assert.ok(cta.includes('linear-gradient'), 'Главная кнопка должна иметь цветной градиент');
+    .evaluate((element) => element.hasAttribute('data-glass-ready'));
+  assert.ok(glass, 'Главная кнопка должна быть нарисована стеклом Liquid Glass');
   for (const kind of ['focus', 'water']) {
     await page.evaluate(async (kind) => {
       const audio = new Audio(`./assets/${kind}.wav`);

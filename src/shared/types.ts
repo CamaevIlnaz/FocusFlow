@@ -18,7 +18,8 @@ export interface Settings {
   };
   notifications: { enabled: boolean; focusSound: boolean; waterSound: boolean; volume: number };
   appearance: {
-    background: 'cozy' | 'forest' | 'custom';
+    /** A preset id from `shared/backgrounds.ts`, or `custom` for the uploaded image. */
+    background: string;
     customBackground: string | null;
     dimming: number;
     opacity: number;

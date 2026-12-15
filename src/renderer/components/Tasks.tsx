@@ -4,30 +4,59 @@ import {
   ArrowUp,
   CalendarDays,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Ellipsis,
   GripVertical,
-  MoreHorizontal,
   Pencil,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, type FormEvent } from 'react';
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import {
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuSeparator,
+  GlassDropdownMenuTrigger,
+} from '@/components/liquid-glass/glass-dropdown-menu';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import {
+  GlassPopover,
+  GlassPopoverContent,
+  GlassPopoverTrigger,
+} from '@/components/liquid-glass/glass-popover';
 import type { Task } from '../../shared/types';
 import { dateKey, dayLabel, fromDateKey, shiftDay } from '../../shared/time';
 import { useApp } from '../state/store';
 import { Calendar } from './Calendar';
-import { IconButton, Modal } from './Shared';
-import styles from './Tasks.module.css';
+import { IconGlassButton, NamedCheckbox, Panel } from './ui';
 
-function TaskEditor({
+function FieldLabel({ children, hint }: { children: string; hint?: string }) {
+  return (
+    <span className="mb-1.5 block px-1 text-[13px] font-medium opacity-75">
+      {children} {hint && <span className="font-normal opacity-60">{hint}</span>}
+    </span>
+  );
+}
+
+function TaskDialog({
+  open,
   task,
   date,
   onClose,
 }: {
+  open: boolean;
   task: Task | null;
   date: string;
   onClose: () => void;
@@ -64,111 +93,153 @@ function TaskEditor({
     }
   }
   return (
-    <Modal title={task ? 'Редактировать задачу' : 'Новая задача'} onClose={onClose}>
-      <form onSubmit={(event) => void submit(event)} className="task-form">
-        <label>
-          Что запланируем?
-          <input
-            autoFocus
-            placeholder="Например, закончить важный проект"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            maxLength={300}
-          />
-        </label>
-        <div className="form-columns">
-          <label>
-            Дата
-            <input
-              type="date"
-              min="2000-01-01"
-              max="2099-12-31"
+    <GlassDialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <GlassDialogContent>
+        <GlassDialogTitle>{task ? 'Редактировать задачу' : 'Новая задача'}</GlassDialogTitle>
+        <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+          <label className="block">
+            <FieldLabel>Что запланируем?</FieldLabel>
+            <GlassInput
+              autoFocus
               required
-              value={taskDate}
-              onChange={(e) => setTaskDate(e.target.value)}
+              maxLength={300}
+              className="!w-full"
+              clearLabel="Очистить"
+              placeholder="Например, закончить важный проект"
+              value={title}
+              onValueChange={(next: string) => setTitle(next)}
             />
           </label>
-          <label>
-            Время <span className="muted">необязательно</span>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <FieldLabel>Дата</FieldLabel>
+              <GlassInput
+                type="date"
+                required
+                min="2000-01-01"
+                max="2099-12-31"
+                clearable={false}
+                className="!w-full"
+                value={taskDate}
+                onValueChange={(next: string) => setTaskDate(next)}
+              />
+            </label>
+            <label className="block">
+              <FieldLabel hint="необязательно">Время</FieldLabel>
+              <GlassInput
+                type="time"
+                clearable={false}
+                className="!w-full"
+                value={time}
+                onValueChange={(next: string) => setTime(next)}
+              />
+            </label>
+          </div>
+          <GlassDialogFooter>
+            <GlassDialogClose>Отмена</GlassDialogClose>
+            {task && (
+              <GlassDialogClose
+                variant="destructive"
+                onClick={async () => {
+                  if (await dispatch({ type: 'tasks/delete', id: task.id }))
+                    notify('Задача удалена');
+                }}
+              >
+                <Trash2 />
+                Удалить
+              </GlassDialogClose>
+            )}
+            <GlassDialogClose type="submit" variant="solid" disabled={!title.trim() || busy}>
+              {busy ? 'Сохраняем…' : task ? 'Сохранить' : 'Добавить задачу'}
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
+  );
+}
+
+function MoveDialog({
+  open,
+  date,
+  remaining,
+  onClose,
+  onMoved,
+}: {
+  open: boolean;
+  date: string;
+  remaining: number;
+  onClose: () => void;
+  onMoved: (date: string) => void;
+}) {
+  const dispatch = useApp((s) => s.dispatch);
+  const notify = useApp((s) => s.notify);
+  const [moveDate, setMoveDate] = useState(shiftDay(date, 1));
+  return (
+    <GlassDialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <GlassDialogContent>
+        <GlassDialogTitle>Новый день — новые возможности</GlassDialogTitle>
+        <GlassDialogDescription>
+          Перенести невыполненные задачи ({remaining}) на другую дату.
+        </GlassDialogDescription>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (await dispatch({ type: 'tasks/move', from: date, to: moveDate })) {
+              onMoved(moveDate);
+              notify('Невыполненные задачи перенесены');
+            }
+          }}
+        >
+          <label className="block">
+            <FieldLabel>Выберите день</FieldLabel>
+            <GlassInput
+              type="date"
+              required
+              min="2000-01-01"
+              max="2099-12-31"
+              clearable={false}
+              className="!w-full"
+              value={moveDate}
+              onValueChange={(next: string) => setMoveDate(next)}
+            />
           </label>
-        </div>
-        <div className="modal-actions">
-          {task && (
-            <button
-              type="button"
-              className="text-button danger"
-              onClick={async () => {
-                if (await dispatch({ type: 'tasks/delete', id: task.id })) {
-                  onClose();
-                  notify('Задача удалена');
-                }
-              }}
+          <GlassDialogFooter>
+            <GlassDialogClose>Отмена</GlassDialogClose>
+            <GlassDialogClose
+              type="submit"
+              variant="solid"
+              disabled={!moveDate || moveDate === date}
             >
-              <Trash2 size={16} />
-              Удалить
-            </button>
-          )}
-          <button type="button" className="text-button" onClick={onClose}>
-            Отмена
-          </button>
-          <button type="submit" className="accent-button" disabled={!title.trim() || busy}>
-            {busy ? 'Сохраняем…' : task ? 'Сохранить' : 'Добавить задачу'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+              Перенести задачи
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }
 
 export function Tasks() {
   const allTasks = useApp((s) => s.data.tasks);
   const dispatch = useApp((s) => s.dispatch);
-  const notify = useApp((s) => s.notify);
   const [date, setDate] = useState(dateKey());
   const [calendar, setCalendar] = useState(false);
-  const [editor, setEditor] = useState<Task | 'new' | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
-  const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 });
+  // The dialogs stay mounted while they close: `open` goes first, their content after.
+  const [editor, setEditor] = useState<{ open: boolean; task: Task | null; key: number }>({
+    open: false,
+    task: null,
+    key: 0,
+  });
+  const [moving, setMoving] = useState({ open: false, key: 0 });
   const [dragged, setDragged] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [moveDate, setMoveDate] = useState(shiftDay(date, 1));
-  const calendarRef = useRef<HTMLDivElement>(null);
   const tasks = allTasks.filter((task) => task.date === date).sort((a, b) => a.order - b.order);
   const remaining = tasks.filter((task) => !task.completed).length;
-  const closeEditor = useCallback(() => setEditor(null), []);
-  const closeMoving = useCallback(() => setMoving(false), []);
-  useEffect(() => {
-    const outside = (e: PointerEvent) => {
-      if (
-        !calendarRef.current?.contains(e.target as Node) &&
-        !(e.target as Element).closest('[aria-label="Открыть календарь"]')
-      )
-        setCalendar(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setCalendar(false);
-        setMenu(null);
-      }
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const outside = (e: PointerEvent) => {
-      if (!(e.target as Element).closest('[data-task-menu]')) setMenu(null);
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [menu]);
+  const openEditor = (task: Task | null) =>
+    setEditor((e) => ({ open: true, task, key: e.key + 1 }));
+
   function reorder(source: string, target: string) {
     const ids = tasks.map((task) => task.id);
     const from = ids.indexOf(source),
@@ -178,238 +249,215 @@ export function Tasks() {
     ids.splice(to, 0, source);
     void dispatch({ type: 'tasks/reorder', ids, date });
   }
+
+  const pretty = fromDateKey(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  const short = pretty.replace('.', '');
+  const label = dayLabel(date);
+
   return (
-    <section className={styles.card} aria-label="Ежедневные задачи">
-      <header className={styles.header}>
-        <div className={styles.heading}>
-          <IconButton label="Открыть календарь" onClick={() => setCalendar(!calendar)}>
-            <CalendarDays size={26} strokeWidth={1.6} />
-          </IconButton>
-          <h2>Задачи</h2>
+    <Panel aria-label="Ежедневные задачи" className="flex min-h-0 flex-1 flex-col p-5 pb-4">
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-baseline gap-2 text-[17px] font-semibold">
+            Задачи
+            {tasks.length > 0 && (
+              <span className="text-[13px] font-normal text-white/50 tabular-nums">
+                {tasks.length - remaining} из {tasks.length}
+              </span>
+            )}
+          </h2>
+          <IconGlassButton label="Добавить задачу" onClick={() => openEditor(null)}>
+            <Plus />
+          </IconGlassButton>
         </div>
-        <div className={styles.dateArea} ref={calendarRef}>
-          <div className={styles.dateControl}>
-            <IconButton label="Предыдущий день" onClick={() => setDate(shiftDay(date, -1))}>
-              <ChevronLeft size={20} />
-            </IconButton>
-            <button
-              className={styles.dateLabel}
-              aria-expanded={calendar}
-              onClick={() => setCalendar(!calendar)}
+        <div className="flex items-center gap-2">
+          <GlassPopover open={calendar} onOpenChange={setCalendar}>
+            <GlassPopoverTrigger
+              aria-label="Открыть календарь"
+              className="h-10 min-w-0 flex-1 justify-start px-4 text-sm"
             >
-              {dayLabel(date)}
-              <ChevronDown size={16} />
-            </button>
-            <IconButton label="Следующий день" onClick={() => setDate(shiftDay(date, 1))}>
-              <ChevronRight size={20} />
-            </IconButton>
-          </div>
-          {calendar && (
-            <Calendar
-              selected={date}
-              onSelect={(value) => {
-                setDate(value);
-                setCalendar(false);
-              }}
-            />
-          )}
+              <CalendarDays />
+              {label === pretty ? label : `${label}, ${short}`}
+            </GlassPopoverTrigger>
+            <GlassPopoverContent over="edge" align="start" className="w-[300px]">
+              <Calendar
+                selected={date}
+                onSelect={(value) => {
+                  setDate(value);
+                  setCalendar(false);
+                }}
+              />
+            </GlassPopoverContent>
+          </GlassPopover>
+          <GlassButtonGroup material="clear" aria-label="Переключение дней">
+            <GlassButtonGroupItem
+              aria-label="Предыдущий день"
+              className="px-0"
+              onClick={() => setDate(shiftDay(date, -1))}
+            >
+              <ChevronLeft />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
+              aria-label="Следующий день"
+              className="px-0"
+              onClick={() => setDate(shiftDay(date, 1))}
+            >
+              <ChevronRight />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
-        <IconButton
-          label="Добавить задачу"
-          className={styles.addButton}
-          onClick={() => setEditor('new')}
-        >
-          <Plus size={27} strokeWidth={1.4} />
-        </IconButton>
       </header>
-      <div className={styles.list}>
+
+      <div className="scroll-thin -mx-2 mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2">
         {tasks.length === 0 ? (
-          <div className={styles.empty}>
-            <div className={styles.emptyIcon}>
-              <ClipboardList size={29} strokeWidth={1.2} />
+          <div className="flex h-full flex-col items-center justify-center gap-2 py-6 text-center">
+            <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-white/[0.07] text-white/60">
+              <ClipboardList className="size-6" strokeWidth={1.4} />
             </div>
-            <h3>Пространство для ваших планов</h3>
-            <p>Освободите мысли. Запишите главное.</p>
-            <button className={styles.emptyAdd} onClick={() => setEditor('new')}>
-              <Plus size={14} />
+            <h3 className="text-[15px] font-semibold">Пространство для ваших планов</h3>
+            <p className="text-[13px] text-white/50">Освободите мысли. Запишите главное.</p>
+            <GlassButton
+              size="sm"
+              className="mt-2"
+              icon={<Plus />}
+              iconPosition="start"
+              onClick={() => openEditor(null)}
+            >
               Добавить первую задачу
-            </button>
+            </GlassButton>
           </div>
         ) : (
-          tasks.map((task, index) => (
-            <div
-              key={task.id}
-              className={`${styles.row} ${task.completed ? styles.completed : ''} ${dragged === task.id ? styles.dragging : ''} ${dragOver === task.id && dragged !== task.id ? styles.dragOver : ''}`}
-              draggable
-              onDragStart={(event) => {
-                setDragged(task.id);
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', task.id);
-              }}
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragOver(task.id);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                reorder(event.dataTransfer.getData('text/plain'), task.id);
-                setDragged(null);
-                setDragOver(null);
-              }}
-              onDragEnd={() => {
-                setDragged(null);
-                setDragOver(null);
-              }}
-            >
-              <GripVertical className={styles.grip} size={13} aria-hidden="true" />
-              <button
-                className={styles.checkbox}
-                aria-label={`${task.completed ? 'Вернуть в работу' : 'Отметить выполненной'}: ${task.title}`}
-                role="checkbox"
-                aria-checked={task.completed}
-                onClick={() => void dispatch({ type: 'tasks/toggle', id: task.id })}
+          <ul className="flex flex-col gap-1">
+            {tasks.map((task, index) => (
+              <li
+                key={task.id}
+                data-task-row
+                draggable
+                className={`group flex min-h-11 items-center gap-2.5 rounded-2xl px-2 transition-colors hover:bg-white/[0.06] ${dragged === task.id ? 'opacity-40' : ''} ${dragOver === task.id && dragged !== task.id ? 'bg-white/[0.08] ring-1 ring-white/20' : ''}`}
+                onDragStart={(event) => {
+                  setDragged(task.id);
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', task.id);
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragOver(task.id);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  reorder(event.dataTransfer.getData('text/plain'), task.id);
+                  setDragged(null);
+                  setDragOver(null);
+                }}
+                onDragEnd={() => {
+                  setDragged(null);
+                  setDragOver(null);
+                }}
               >
-                {task.completed && <Check size={17} strokeWidth={2.8} />}
-              </button>
-              <button
-                className={styles.taskTitle}
-                title="Редактировать задачу"
-                onClick={() => setEditor(task)}
-              >
-                {task.title}
-              </button>
-              {task.time && <span className={styles.taskTime}>{task.time}</span>}
-              <div className={styles.menuArea} data-task-menu>
-                <IconButton
-                  label={`Действия: ${task.title}`}
-                  className={styles.more}
-                  onClick={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    setMenuPosition({
-                      left: Math.min(window.innerWidth - 214, rect.right - 202),
-                      top: Math.min(window.innerHeight - 170, rect.bottom + 5),
-                    });
-                    setMenu(menu === task.id ? null : task.id);
-                  }}
+                <GripVertical
+                  aria-hidden
+                  className="size-3.5 shrink-0 cursor-grab text-white/25 group-hover:text-white/50"
+                />
+                <NamedCheckbox
+                  name={`${task.completed ? 'Вернуть в работу' : 'Отметить выполненной'}: ${task.title}`}
+                  shape="circle"
+                  color="#34c759"
+                  checked={task.completed}
+                  onChange={() => void dispatch({ type: 'tasks/toggle', id: task.id })}
+                />
+                <button
+                  type="button"
+                  title="Редактировать задачу"
+                  className={`min-w-0 flex-1 cursor-pointer truncate py-2 text-left text-[14px] outline-none focus-visible:underline ${task.completed ? 'text-white/40 line-through' : 'text-white/90'}`}
+                  onClick={() => openEditor(task)}
                 >
-                  <MoreHorizontal size={18} />
-                </IconButton>
-                {menu === task.id &&
-                  createPortal(
-                    <div data-task-menu className={styles.taskMenu} style={menuPosition}>
-                      <button
-                        onClick={() => {
-                          setEditor(task);
-                          setMenu(null);
-                        }}
-                      >
-                        <Pencil size={14} />
-                        Изменить / перенести
-                      </button>
-                      <button
-                        disabled={index === 0}
-                        onClick={() => {
-                          reorder(task.id, tasks[index - 1].id);
-                          setMenu(null);
-                        }}
-                      >
-                        <ArrowUp size={14} />
-                        Переместить выше
-                      </button>
-                      <button
-                        disabled={index === tasks.length - 1}
-                        onClick={() => {
-                          reorder(task.id, tasks[index + 1].id);
-                          setMenu(null);
-                        }}
-                      >
-                        <ArrowDown size={14} />
-                        Переместить ниже
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={async () => {
-                          await dispatch({ type: 'tasks/delete', id: task.id });
-                          setMenu(null);
-                        }}
-                      >
-                        <Trash2 size={14} />
-                        Удалить
-                      </button>
-                    </div>,
-                    document.body,
-                  )}
-              </div>
-            </div>
-          ))
+                  {task.title}
+                </button>
+                {task.time && (
+                  <span className="shrink-0 text-[12px] text-white/45 tabular-nums">
+                    {task.time}
+                  </span>
+                )}
+                <GlassDropdownMenu>
+                  <GlassDropdownMenuTrigger
+                    aria-label={`Действия: ${task.title}`}
+                    className="!h-8 !w-8 shrink-0 !px-0"
+                  >
+                    <Ellipsis />
+                  </GlassDropdownMenuTrigger>
+                  <GlassDropdownMenuContent align="end">
+                    <GlassDropdownMenuItem onClick={() => openEditor(task)}>
+                      <Pencil />
+                      Изменить / перенести
+                    </GlassDropdownMenuItem>
+                    <GlassDropdownMenuItem
+                      disabled={index === 0}
+                      onClick={() => reorder(task.id, tasks[index - 1].id)}
+                    >
+                      <ArrowUp />
+                      Переместить выше
+                    </GlassDropdownMenuItem>
+                    <GlassDropdownMenuItem
+                      disabled={index === tasks.length - 1}
+                      onClick={() => reorder(task.id, tasks[index + 1].id)}
+                    >
+                      <ArrowDown />
+                      Переместить ниже
+                    </GlassDropdownMenuItem>
+                    <GlassDropdownMenuSeparator />
+                    <GlassDropdownMenuItem
+                      destructive
+                      onClick={() => void dispatch({ type: 'tasks/delete', id: task.id })}
+                    >
+                      <Trash2 />
+                      Удалить
+                    </GlassDropdownMenuItem>
+                  </GlassDropdownMenuContent>
+                </GlassDropdownMenu>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
+
       {tasks.length > 0 && (
-        <footer className={styles.footer}>
-          <span>
-            {fromDateKey(date).toLocaleDateString('ru-RU', {
-              day: 'numeric',
-              month: 'long',
-              weekday: 'short',
-            })}
-          </span>
+        <footer className="mt-2 flex items-center justify-between border-t border-white/[0.07] pt-3 text-[12px] text-white/50">
+          <span className="tabular-nums">{remaining > 0 ? `Осталось: ${remaining}` : ''}</span>
           {remaining > 0 ? (
-            <button
-              onClick={() => {
-                setMoveDate(shiftDay(date, 1));
-                setMoving(true);
-              }}
+            <GlassButton
+              size="sm"
+              icon={<ArrowRight />}
+              onClick={() => setMoving((m) => ({ open: true, key: m.key + 1 }))}
             >
               Перенести невыполненные
-              <ArrowRight size={12} />
-            </button>
+            </GlassButton>
           ) : (
-            <span className={styles.allDone}>
-              <Check size={12} />
+            <span className="flex items-center gap-1.5 text-[#5ee38a]">
+              <Check className="size-3.5" />
               На сегодня всё. Вы молодец!
             </span>
           )}
         </footer>
       )}
-      {editor && (
-        <TaskEditor task={editor === 'new' ? null : editor} date={date} onClose={closeEditor} />
-      )}
-      {moving && (
-        <Modal title="Новый день — новые возможности" onClose={closeMoving}>
-          <form
-            className="task-form"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (await dispatch({ type: 'tasks/move', from: date, to: moveDate })) {
-                setMoving(false);
-                setDate(moveDate);
-                notify('Невыполненные задачи перенесены');
-              }
-            }}
-          >
-            <p className="muted">Перенести невыполненные задачи ({remaining}) на другую дату.</p>
-            <label>
-              Выберите день
-              <input
-                type="date"
-                min="2000-01-01"
-                max="2099-12-31"
-                value={moveDate}
-                onChange={(event) => setMoveDate(event.target.value)}
-                required
-              />
-            </label>
-            <div className="modal-actions">
-              <button type="button" className="text-button" onClick={closeMoving}>
-                Отмена
-              </button>
-              <button className="accent-button" disabled={!moveDate || moveDate === date}>
-                Перенести задачи
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </section>
+
+      <TaskDialog
+        key={`editor-${editor.key}`}
+        open={editor.open}
+        task={editor.task}
+        date={date}
+        onClose={() => setEditor((e) => ({ ...e, open: false }))}
+      />
+      <MoveDialog
+        key={`move-${moving.key}-${date}`}
+        open={moving.open}
+        date={date}
+        remaining={remaining}
+        onClose={() => setMoving((m) => ({ ...m, open: false }))}
+        onMoved={(next) => {
+          setMoving((m) => ({ ...m, open: false }));
+          setDate(next);
+        }}
+      />
+    </Panel>
   );
 }

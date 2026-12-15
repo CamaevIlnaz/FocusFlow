@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { dateKey, fromDateKey } from '../../shared/time';
-import { IconButton } from './Shared';
-import styles from './Tasks.module.css';
 
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+/** A month grid. Plain buttons: it lives inside a glass popover, which is the glass. */
 export function Calendar({
   selected,
   onSelect,
@@ -25,16 +26,24 @@ export function Calendar({
   const today = dateKey();
   const move = (offset: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + offset, 1, 12));
+  const nav =
+    'grid size-8 cursor-pointer place-items-center rounded-full bg-current/10 hover:bg-current/15 outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-4';
   return (
-    <div className={styles.calendar}>
-      <div className={styles.calendarHead}>
-        <IconButton label="Предыдущий месяц" onClick={() => move(-1)}>
-          <ChevronLeft size={17} />
-        </IconButton>
-        <label className={styles.monthPicker}>
-          <span>{month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          className={nav}
+          aria-label="Предыдущий месяц"
+          onClick={() => move(-1)}
+        >
+          <ChevronLeft />
+        </button>
+        <label className="relative cursor-pointer rounded-full px-2 py-1 text-[14px] font-semibold capitalize hover:bg-current/10">
+          {month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}
           <input
             aria-label="Выбрать месяц и год"
+            className="absolute inset-0 cursor-pointer opacity-0"
             type="month"
             min="2000-01"
             max="2099-12"
@@ -44,29 +53,35 @@ export function Calendar({
             }}
           />
         </label>
-        <IconButton label="Следующий месяц" onClick={() => move(1)}>
-          <ChevronRight size={17} />
-        </IconButton>
+        <button type="button" className={nav} aria-label="Следующий месяц" onClick={() => move(1)}>
+          <ChevronRight />
+        </button>
       </div>
-      <div className={styles.calendarGrid}>
-        {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((day) => (
-          <span className={styles.weekday} key={day}>
+      <div className="grid grid-cols-7 gap-0.5 text-center">
+        {WEEKDAYS.map((day) => (
+          <span key={day} className="py-1 text-[11px] font-medium opacity-45">
             {day}
           </span>
         ))}
         {days.map((day) => {
           const key = dateKey(day);
+          const chosen = key === selected;
+          const outside = day.getMonth() !== month.getMonth();
           return (
             <button
               key={key}
               type="button"
-              className={`${day.getMonth() !== month.getMonth() ? styles.outside : ''} ${key === selected ? styles.selectedDay : ''} ${key === today ? styles.today : ''}`}
+              className={`relative grid h-8 cursor-pointer place-items-center rounded-full text-[13px] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${
+                chosen
+                  ? 'bg-[#0a84ff] font-semibold text-white'
+                  : `hover:bg-current/10 ${outside ? 'opacity-35' : ''}`
+              } ${key === today && !chosen ? 'font-semibold text-[#4ea3ff]' : ''}`}
               aria-label={day.toLocaleDateString('ru-RU', {
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
               })}
-              aria-pressed={key === selected}
+              aria-pressed={chosen}
               onClick={() => onSelect(key)}
             >
               {day.getDate()}
@@ -74,7 +89,11 @@ export function Calendar({
           );
         })}
       </div>
-      <button className={styles.goToday} onClick={() => onSelect(today)}>
+      <button
+        type="button"
+        className="mt-1 h-9 cursor-pointer rounded-full bg-current/10 text-[13px] font-semibold hover:bg-current/15"
+        onClick={() => onSelect(today)}
+      >
         Вернуться к сегодняшнему дню
       </button>
     </div>

@@ -4,6 +4,7 @@ import { reduce } from '../src/shared/engine';
 import { normalizeSettings, parseAction, restoreData, validDate } from '../src/shared/validation';
 import type { Task } from '../src/shared/types';
 import { dateKey, formatTime, shiftDay } from '../src/shared/time';
+import { BACKGROUNDS } from '../src/shared/backgrounds';
 
 const now = new Date(2026, 11, 15, 12).getTime();
 const task: Task = {
@@ -131,6 +132,23 @@ describe('Settings and storage validation', () => {
       normalizeSettings({ appearance: { customBackground: 'data:image/svg+xml;base64,YQ==' } })
         .appearance.customBackground,
     ).toBeNull();
+  });
+  it('accepts only known background presets', () => {
+    const pick = (background: unknown) =>
+      normalizeSettings({ appearance: { background } }).appearance.background;
+    expect(pick('mixkit-4038')).toBe('mixkit-4038');
+    expect(pick('pexels-18541715')).toBe('pexels-18541715');
+    expect(pick('forest')).toBe('forest');
+    expect(pick('custom')).toBe('custom');
+    for (const value of ['https://example.com/video.mp4', 'mixkit-1', 42, null])
+      expect(pick(value)).toBe('cozy');
+  });
+  it('lists online backgrounds only from the two CORS-enabled CDNs', () => {
+    for (const preset of BACKGROUNDS.filter((b) => b.source !== 'local')) {
+      expect(preset.src).toMatch(/^https:\/\/(images\.pexels\.com|assets\.mixkit\.co)\//);
+      expect(preset.poster).toMatch(/^https:\/\/(images\.pexels\.com|assets\.mixkit\.co)\//);
+    }
+    expect(new Set(BACKGROUNDS.map((b) => b.id)).size).toBe(BACKGROUNDS.length);
   });
 });
 describe('Local dates and display', () => {

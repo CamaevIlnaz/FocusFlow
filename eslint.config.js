@@ -5,7 +5,16 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default tseslint.config(
-  { ignores: ['dist', 'release', 'node_modules', 'test-results'] },
+  {
+    ignores: [
+      'dist',
+      'release',
+      'node_modules',
+      'test-results',
+      // Liquid Glass UI is vendored verbatim (MIT): never edit or reformat it.
+      'src/renderer/components/liquid-glass',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },

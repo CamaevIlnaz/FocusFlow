@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+
+/* The app is always dark: it sits over a photo or a video. `dark:` follows <html data-theme="dark">,
+   and the Liquid Glass controls read the same attribute. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans:
+    'Geist Variable', 'Segoe UI Variable', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --color-focus: #ff7a59;
+  --color-break: #34c759;
+  --color-long: #64d2ff;
+  --color-water: #3291ff;
+}
+
+:root {
+  color-scheme: dark;
+  /* Set from the appearance settings. */
+  --bg-dimming: 0.35;
+  --panel-alpha: 0.42;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: #0d0e10;
+  color: white;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+::selection {
+  background: rgb(50 145 255 / 0.45);
+}
+
+/* The window drags by its title bar; every control in it stays clickable. */
+.app-drag {
+  -webkit-app-region: drag;
+}
+.app-drag button,
+.app-drag a,
+.app-drag input,
+.app-drag [role='button'],
+.app-drag [data-glass-host] {
+  -webkit-app-region: no-drag;
+}
+
+/* A plain panel: the layout box the glass controls sit on (the kit keeps glass for controls). */
+.panel {
+  background: rgb(14 16 20 / var(--panel-alpha));
+  border: 1px solid rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 24px 60px -24px rgb(0 0 0 / 0.55);
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Native date and time pickers in the glass fields: a light icon on dark glass. */
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.6;
+  cursor: pointer;
+}
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+@keyframes ring-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+.ring-breathe {
+  animation: ring-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes drop-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+.drop-rise {
+  animation: drop-rise 0.5s var(--ease-out) both;
+}
