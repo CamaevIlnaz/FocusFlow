@@ -81,27 +81,6 @@ textarea {
   transition-duration: 0.01ms !important;
 }
 
-/* Focus. The glass engine clears a glass host's box-shadow once it draws, and with it the kit's
-   focus ring (a box-shadow), so the ring is drawn as an outline here (unlayered: it beats the
-   utilities). Buttons show it for the keyboard only; a text field shows it whenever it is typed in. */
-[data-glass-host]:is(button, a, [role='button']):focus-visible {
-  outline: 2px solid rgb(255 255 255 / 0.85);
-  outline-offset: 3px;
-}
-/* The answers in a dialog or a popover (their own outline style resolves to none). */
-[data-glass-pick]:focus-visible {
-  outline: 2px solid rgb(255 255 255 / 0.85);
-  outline-offset: 2px;
-}
-/* Only the field around the input: a dialog's pane is a glass host too. */
-[data-glass-host]:has(> input:focus) {
-  outline: 2px solid rgb(100 175 255 / 0.9);
-  outline-offset: 2px;
-}
-[data-glass-host] input:focus {
-  outline: none;
-}
-
 /* Date and time fields: the field itself opens the picker (DateTimeField), so the native icon,
    which was a second, unstyled tab stop, is gone; a segment being edited is a soft pill. */
 .datetime-field::-webkit-calendar-picker-indicator {
