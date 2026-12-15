@@ -85,7 +85,8 @@ try {
   await page.getByText('Время концентрации', { exact: true }).waitFor();
   console.log('✓ Запуск, пауза, продолжение, сброс и пропуск этапов');
 
-  await page.getByRole('button', { name: 'Выпить сейчас' }).click();
+  // The test profile persists between runs: after 45 minutes the reminder is already active.
+  await page.getByRole('button', { name: /^(Выпить сейчас|Выпито)$/ }).click();
   assert.ok((await state(page)).hydration.glasses > 0);
   for (const title of [
     'Подготовить отчёт',
