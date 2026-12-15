@@ -98,15 +98,21 @@ export function App() {
             <Leaf className="size-7" strokeWidth={1.2} />
             Готовим ваше пространство…
           </div>
-        ) : page === 'settings' ? (
-          <Settings />
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(340px,38%)] gap-3">
-            <Timer />
-            <div className="flex min-h-0 flex-col gap-3">
-              <Hydration />
-              <Tasks />
-            </div>
+          // On a large screen the content keeps a comfortable size in the middle, and the
+          // background shows on every side; in a small window it fills the window as before.
+          <div className="mx-auto my-auto flex max-h-[760px] min-h-0 w-full max-w-[1120px] flex-1 flex-col">
+            {page === 'settings' ? (
+              <Settings />
+            ) : (
+              <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(340px,38%)] gap-3">
+                <Timer />
+                <div className="flex min-h-0 flex-col gap-3">
+                  <Hydration />
+                  <Tasks />
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>
