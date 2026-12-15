@@ -11,6 +11,8 @@ export default tseslint.config(
       'release',
       'node_modules',
       'test-results',
+      'src-tauri/target',
+      'src-tauri/gen',
       // Liquid Glass UI is vendored verbatim (MIT): never edit or reformat it.
       'src/renderer/components/liquid-glass',
     ],

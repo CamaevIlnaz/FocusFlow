@@ -47,18 +47,6 @@ textarea {
   background: rgb(50 145 255 / 0.45);
 }
 
-/* The window drags by its title bar; every control in it stays clickable. */
-.app-drag {
-  -webkit-app-region: drag;
-}
-.app-drag button,
-.app-drag a,
-.app-drag input,
-.app-drag [role='button'],
-.app-drag [data-glass-host] {
-  -webkit-app-region: no-drag;
-}
-
 /* A plain panel: the layout box the glass controls sit on (the kit keeps glass for controls). */
 .panel {
   background: rgb(14 16 20 / var(--panel-alpha));

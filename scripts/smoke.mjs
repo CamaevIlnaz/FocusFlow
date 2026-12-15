@@ -1,38 +1,46 @@
+// Drives the real desktop app (Tauri, Rust + WebView2) through its main scenarios.
+// The app runs with an isolated profile; Playwright attaches to its WebView2 over CDP.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { _electron as electron } from 'playwright';
+import { chromium } from 'playwright';
 
+const exe = resolve('src-tauri/target/release/focusflow.exe');
 const directory = resolve('test-results/desktop-profile');
+const port = 9333;
 await mkdir(directory, { recursive: true });
 await mkdir(resolve('test-results/screenshots'), { recursive: true });
-let application;
 const errors = [];
-const env = {
-  ...process.env,
-  FOCUSFLOW_DATA_DIR: directory,
-  FOCUSFLOW_TEST_MODE: '1',
-  NODE_ENV: 'production',
-};
-delete env.ELECTRON_RUN_AS_NODE;
+let child;
+let browser;
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
 async function launch() {
-  application = await electron.launch({
-    args: [
-      '.',
-      '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows',
-      '--disable-background-timer-throttling',
-    ],
-    env,
-    timeout: 30_000,
+  child = spawn(exe, [], {
+    env: {
+      ...process.env,
+      FOCUSFLOW_DATA_DIR: directory,
+      // The same flags as tauri.conf.json, plus the debugging port for this test.
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --remote-debugging-port=${port}`,
+    },
+    stdio: 'ignore',
   });
-  const page = await application.firstWindow();
-  await application.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].setSize(1360, 900),
-  );
-  await application.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].showInactive(),
-  );
+  for (let i = 0; i < 60 && !browser; i++) {
+    await sleep(500);
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => undefined);
+  }
+  assert.ok(browser, 'WebView2 не открыл порт отладки');
+  let page;
+  for (let i = 0; i < 40 && !page; i++) {
+    page = browser
+      .contexts()
+      .flatMap((context) => context.pages())
+      .find((p) => p.url().startsWith('http://tauri.localhost'));
+    if (!page) await sleep(250);
+  }
+  assert.ok(page, 'Окно приложения не найдено');
   await page.context().setOffline(true);
   page.on('pageerror', (error) => errors.push(error.message));
   // Online backgrounds (Pexels, Mixkit) cannot load in this offline run: that is expected.
@@ -43,32 +51,41 @@ async function launch() {
   await page.getByRole('timer').waitFor();
   return page;
 }
-async function state(page) {
-  return page.evaluate(() => window.focusflow.load());
-}
+
+const invoke = (page, command, args) =>
+  page.evaluate(
+    ([command, args]) => window.__TAURI_INTERNALS__.invoke(command, args),
+    [command, args],
+  );
+const state = (page) => invoke(page, 'load');
+const windowState = (page, query) => invoke(page, `plugin:window|${query}`, { label: 'main' });
+
 async function quit() {
-  await application.evaluate(({ app }) => app.quit());
-  await application.close();
+  await browser?.close().catch(() => {});
+  browser = undefined;
+  if (child && child.exitCode === null) {
+    const exited = new Promise((done) => child.once('exit', done));
+    child.kill();
+    await exited;
+  }
+  await sleep(800);
 }
+
 try {
   let page = await launch();
   const initial = await state(page);
-  // Repeatable smoke run: this is a dedicated test profile, never user data.
+  // Repeatable run: this is a dedicated test profile, never user data.
   for (const task of initial.tasks)
-    await page.evaluate((id) => window.focusflow.dispatch({ type: 'tasks/delete', id }), task.id);
-  await page.evaluate(() => window.focusflow.dispatch({ type: 'settings/reset' }));
-  await page.evaluate(() => window.focusflow.dispatch({ type: 'timer/reset' }));
-  const security = await application.evaluate(({ BrowserWindow }) => {
-    const prefs = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences();
-    return {
-      sandbox: prefs.sandbox,
-      contextIsolation: prefs.contextIsolation,
-      nodeIntegration: prefs.nodeIntegration,
-    };
-  });
-  assert.deepEqual(security, { sandbox: true, contextIsolation: true, nodeIntegration: false });
+    await invoke(page, 'dispatch', { action: { type: 'tasks/delete', id: task.id } });
+  await invoke(page, 'dispatch', { action: { type: 'settings/reset' } });
+  await invoke(page, 'dispatch', { action: { type: 'timer/reset' } });
+
   assert.equal(await page.evaluate(() => typeof window.require), 'undefined');
-  console.log('✓ Изоляция renderer, preload и sandbox');
+  assert.equal(await page.evaluate(() => typeof window.process), 'undefined');
+  await assert.rejects(invoke(page, 'dispatch', { action: { type: 'shell/exec' } }));
+  await assert.rejects(invoke(page, 'plugin:fs|read_file', { path: 'C:/Windows/win.ini' }));
+  await assert.rejects(invoke(page, 'plugin:window|set_size', { label: 'main' }));
+  console.log('✓ Изоляция: только свои команды, проверка действий и прав окна');
 
   await page.getByRole('button', { name: 'Запустить таймер', exact: true }).click();
   assert.equal((await state(page)).timer.running, true);
@@ -138,9 +155,11 @@ try {
   assert.notEqual(movedTasks[0].date, moved.tasks.find((task) => task.completed).date);
   // Return the fixture tasks to today for the reference screenshot.
   for (const task of movedTasks)
-    await page.evaluate((task) => window.focusflow.dispatch({ type: 'tasks/save', task }), {
-      ...task,
-      date: moved.tasks.find((task) => task.completed).date,
+    await invoke(page, 'dispatch', {
+      action: {
+        type: 'tasks/save',
+        task: { ...task, date: moved.tasks.find((task) => task.completed).date },
+      },
     });
   await page.getByRole('button', { name: 'Предыдущий день', exact: true }).click();
   await page.getByRole('button', { name: 'Добавить задачу', exact: true }).click();
@@ -164,25 +183,20 @@ try {
   await page.getByRole('radio', { name: 'Фон', exact: true }).click();
   await page.getByRole('switch', { name: 'Плавные анимации' }).click();
   assert.equal((await state(page)).settings.appearance.animations, false);
-  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
   await page.getByRole('radio', { name: 'Система', exact: true }).click();
   await page.getByRole('switch', { name: 'Поверх остальных окон' }).click();
   assert.equal((await state(page)).settings.app.alwaysOnTop, true);
-  assert.equal(
-    await application.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows()[0].isAlwaysOnTop(),
-    ),
-    true,
-  );
+  assert.equal(await windowState(page, 'is_always_on_top'), true);
   await page.getByRole('switch', { name: 'Поверх остальных окон' }).click();
   assert.equal((await state(page)).settings.app.alwaysOnTop, false);
+  assert.equal(await windowState(page, 'is_always_on_top'), false);
   await page.getByRole('radio', { name: 'Фон', exact: true }).click();
   await page.getByRole('button', { name: 'Тишина леса' }).click();
   assert.equal((await state(page)).settings.appearance.background, 'forest');
   await page.getByRole('button', { name: 'Уютный вечер' }).click();
   await page.screenshot({ path: resolve('test-results/screenshots/settings.png'), scale: 'css' });
   await page.getByRole('button', { name: 'Назад', exact: true }).click();
-  console.log('✓ Автосохранение настроек и смена фона');
+  console.log('✓ Автосохранение настроек, окно поверх остальных и смена фона');
 
   const saved = await state(page);
   await quit();
@@ -191,7 +205,7 @@ try {
   assert.deepEqual(restored.tasks, saved.tasks);
   assert.deepEqual(restored.settings, saved.settings);
   assert.equal(restored.hydration.nextAt, saved.hydration.nextAt);
-  console.log('✓ Electron Store: восстановление задач, настроек и воды после перезапуска');
+  console.log('✓ Хранилище на Rust: задачи, настройки и вода после перезапуска');
 
   await page.getByRole('button', { name: 'Открыть настройки' }).click();
   await page.getByLabel('Продолжительность работы', { exact: true }).fill('25');
@@ -215,6 +229,7 @@ try {
     .getByRole('button', { name: 'Приостановить таймер' })
     .evaluate((element) => element.hasAttribute('data-glass-ready'));
   assert.ok(glass, 'Главная кнопка должна быть нарисована стеклом Liquid Glass');
+  // Sounds play without a gesture (a phase ends while nobody touches the window).
   for (const kind of ['focus', 'water']) {
     await page.evaluate(async (kind) => {
       const audio = new Audio(`./assets/${kind}.wav`);
@@ -223,25 +238,14 @@ try {
       audio.pause();
     }, kind);
   }
-  const deadline = (await state(page)).timer.endsAt;
-  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
-  await page.getByRole('button', { name: 'Свернуть окно', exact: true }).click();
-  await page.waitForTimeout(1100);
-  assert.equal((await state(page)).timer.endsAt, deadline);
-  assert.equal((await state(page)).timer.running, true);
-  await application.evaluate(({ BrowserWindow }) => {
-    BrowserWindow.getAllWindows()[0].restore();
-    BrowserWindow.getAllWindows()[0].show();
-  });
   await page.getByRole('button', { name: 'Напомнить через 10 мин' }).click();
   assert.equal((await state(page)).hydration.active, false);
   const until = (await state(page)).hydration.nextAt - Date.now();
   assert.ok(until > 599_000 && until <= 600_000);
-  console.log('✓ Активное напоминание и откладывание воды на 10 минут');
+  console.log('✓ Активное напоминание, звуки и откладывание воды на 10 минут');
 
-  await application.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].setSize(920, 680),
-  );
+  await page.setViewportSize({ width: 920, height: 680 });
+  await page.waitForTimeout(600);
   await page.screenshot({ path: resolve('test-results/screenshots/compact.png'), scale: 'css' });
   const layout = await page.evaluate(() => ({
     width: innerWidth,
@@ -253,25 +257,23 @@ try {
     layout.scrollWidth <= layout.width && layout.scrollHeight <= layout.height,
     JSON.stringify(layout),
   );
+  const deadline = (await state(page)).timer.endsAt;
+  await page.getByRole('button', { name: 'Свернуть окно', exact: true }).click();
+  await page.waitForTimeout(1100);
+  assert.equal((await state(page)).timer.endsAt, deadline);
+  assert.equal((await state(page)).timer.running, true);
   await page.getByRole('button', { name: 'Закрыть окно', exact: true }).click();
-  assert.equal(
-    await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()),
-    false,
-  );
-  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
+  await page.waitForTimeout(500);
+  assert.equal(await windowState(page, 'is_visible'), false);
+  assert.equal(child.exitCode, null, 'Приложение должно остаться в трее');
   assert.deepEqual(errors, [], `Ошибки renderer: ${errors.join('\n')}`);
-  console.log('✓ Компактное окно, закрытие в трей, отсутствие ошибок renderer и ресурсов');
+  console.log('✓ Компактное окно, сворачивание, закрытие в трей, без ошибок renderer и ресурсов');
   await quit();
-  console.log('\nВсе проверки настоящего приложения Electron пройдены.');
+  console.log('\nВсе проверки настоящего приложения Tauri пройдены.');
 } catch (error) {
-  if (application) {
-    const pages = application.windows();
-    if (pages.length)
-      await pages[0]
-        .screenshot({ path: resolve('test-results/screenshots/failure.png') })
-        .catch(() => {});
-    await application.close().catch(() => {});
-  }
+  const page = browser?.contexts().flatMap((context) => context.pages())[0];
+  await page?.screenshot({ path: resolve('test-results/screenshots/failure.png') }).catch(() => {});
+  await quit().catch(() => {});
   console.error(error);
   process.exitCode = 1;
 }

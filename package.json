@@ -5,29 +5,27 @@
   "author": "FocusFlow",
   "private": true,
   "type": "module",
-  "main": "dist/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "tauri dev",
     "dev:web": "vite --host 127.0.0.1",
+    "build:web": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:desktop": "npm run build && node scripts/smoke.mjs",
-    "build": "npm run typecheck && electron-vite build",
-    "start": "electron .",
-    "dist": "npm run build && electron-builder --win nsis --x64",
-    "dist:dir": "npm run build && electron-builder --dir",
-    "dist:mac": "npm run build && electron-builder --mac",
-    "dist:linux": "npm run build && electron-builder --linux",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run format:check"
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:desktop": "npm run build:app && node scripts/smoke.mjs",
+    "build:app": "npm run typecheck && tauri build --no-bundle",
+    "build": "npm run typecheck && tauri build",
+    "tauri": "tauri",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run test:rust && npm run format:check"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13",
-    "electron-store": "^10.0.1",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -36,13 +34,11 @@
   "devDependencies": {
     "@eslint/js": "^9.20.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.7.0",
-    "electron": "^45.7.0",
-    "electron-builder": "^26.0.12",
-    "electron-vite": "^4.0.0",
     "eslint": "^9.20.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.18",
@@ -54,48 +50,5 @@
     "typescript-eslint": "^8.26.0",
     "vite": "^6.3.0",
     "vitest": "^3.2.0"
-  },
-  "build": {
-    "appId": "com.focusflow.desktop",
-    "productName": "FocusFlow",
-    "directories": {
-      "output": "release",
-      "buildResources": "build"
-    },
-    "files": [
-      "dist/**/*",
-      "package.json"
-    ],
-    "asar": true,
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "build/icon.ico",
-      "signExecutable": false,
-      "artifactName": "FocusFlow-${version}-Setup.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "installerLanguages": [
-        "ru_RU",
-        "en_US"
-      ],
-      "language": "1049"
-    },
-    "mac": {
-      "target": [
-        "dmg"
-      ],
-      "category": "public.app-category.productivity"
-    },
-    "linux": {
-      "target": [
-        "AppImage"
-      ],
-      "category": "Utility"
-    }
   }
 }

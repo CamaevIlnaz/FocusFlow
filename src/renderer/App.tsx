@@ -2,7 +2,7 @@ import { Leaf, Minus, Settings as SettingsIcon, Square, X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { GlassToaster } from '@/components/liquid-glass/glass-toast';
 import { useApp } from './state/store';
-import { bridge } from './state/bridge';
+import { bridge, desktop } from './state/bridge';
 import { Backdrop } from './components/Backdrop';
 import { Timer } from './components/Timer';
 import { Hydration } from './components/Hydration';
@@ -53,20 +53,25 @@ export function App() {
       style={variables}
     >
       <Backdrop />
-      <header
-        className="app-drag flex h-14 shrink-0 items-center gap-3 pr-3 pl-5"
-        onDoubleClick={(event) => {
-          if (!(event.target as Element).closest('button')) void bridge.window('maximize');
-        }}
-      >
-        <div className="flex items-center gap-2.5">
-          <img src="./assets/icon.svg" alt="" className="size-6" draggable={false} />
-          <span className="text-[15px] font-semibold tracking-tight">
+      {/* The window has no system frame: the bar drags it, and a double click maximizes it
+          (Tauri's drag region; every part of the bar that is not a control carries it). */}
+      <header data-tauri-drag-region className="flex h-14 shrink-0 items-center gap-3 pr-3 pl-5">
+        <div data-tauri-drag-region className="flex items-center gap-2.5">
+          <img
+            data-tauri-drag-region
+            src="./assets/icon.svg"
+            alt=""
+            className="size-6"
+            draggable={false}
+          />
+          <span data-tauri-drag-region className="text-[15px] font-semibold tracking-tight">
             Focus<span className="font-light text-white/70">Flow</span>
           </span>
-          <span className="hidden text-[12px] text-white/40 sm:inline">· время для важного</span>
+          <span data-tauri-drag-region className="hidden text-[12px] text-white/40 sm:inline">
+            · время для важного
+          </span>
         </div>
-        <div className="flex-1" />
+        <div data-tauri-drag-region className="h-full flex-1" />
         <IconGlassButton
           label={page === 'settings' ? 'Вернуться на главный экран' : 'Открыть настройки'}
           aria-pressed={page === 'settings'}
@@ -74,7 +79,7 @@ export function App() {
         >
           <SettingsIcon />
         </IconGlassButton>
-        {window.focusflow && (
+        {desktop && (
           <div className="ml-1 flex items-center gap-1 border-l border-white/10 pl-3">
             <WindowButton label="Свернуть окно" onClick={() => void bridge.window('minimize')}>
               <Minus />

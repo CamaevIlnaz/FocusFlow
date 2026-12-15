@@ -90,9 +90,3 @@ export interface Bridge {
   window: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   pickBackground: () => Promise<string | null>;
 }
-
-declare global {
-  interface Window {
-    focusflow?: Bridge;
-  }
-}
