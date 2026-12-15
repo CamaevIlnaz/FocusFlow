@@ -16,7 +16,8 @@ export function Countdown({ ms, className = '' }: { ms: number; className?: stri
   return (
     <span aria-hidden className={`inline-flex items-center tabular-nums ${className}`}>
       <GlassCounter value={Math.floor(seconds / 60)} follow format={TWO} />
-      <span className="px-[0.03em] pb-[0.08em]">:</span>
+      {/* The colon keeps the same gap as two digits (its own side bearings are wide). */}
+      <span className="-mr-[0.035em] -ml-[0.042em] pb-[0.08em]">:</span>
       <GlassCounter value={seconds % 60} follow format={TWO} />
     </span>
   );

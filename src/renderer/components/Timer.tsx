@@ -75,7 +75,9 @@ export function Timer() {
           className={`ring absolute inset-0 rounded-full ${paused ? 'ring-breathe' : ''}`}
           style={{ ['--ring' as string]: progress, ['--ring-colour' as string]: phase.color }}
         />
-        <div className="flex flex-col items-center">
+        {/* The figure sits in the very centre of the ring; its captions hang below it and do
+            not push it up. */}
+        <div className="relative flex flex-col items-center">
           {/* As the kit's clock: a large semibold figure, its digits rolling on drums. */}
           <div
             role="timer"
@@ -84,14 +86,17 @@ export function Timer() {
           >
             <Countdown ms={remaining} />
           </div>
-          <p className="mt-3 text-ui font-medium text-white/60">
-            {timer.mode === 'focus' ? 'Работа' : 'Перерыв'} · {minutesLabel(timer.totalMs / 60_000)}
-          </p>
-          <span
-            className={`mt-2 h-5 text-micro font-semibold tracking-wide text-white/60 uppercase transition-opacity ${paused ? 'opacity-100' : 'opacity-0'}`}
-          >
-            На паузе
-          </span>
+          <div className="absolute top-full mt-3 flex flex-col items-center whitespace-nowrap">
+            <p className="text-ui font-medium text-white/60">
+              {timer.mode === 'focus' ? 'Работа' : 'Перерыв'} ·{' '}
+              {minutesLabel(timer.totalMs / 60_000)}
+            </p>
+            <span
+              className={`mt-2 h-5 text-micro font-semibold tracking-wide text-white/60 uppercase transition-opacity ${paused ? 'opacity-100' : 'opacity-0'}`}
+            >
+              На паузе
+            </span>
+          </div>
         </div>
       </div>
 
