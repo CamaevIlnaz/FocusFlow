@@ -1,0 +1,230 @@
+.timer {
+  --ring-color: #ef9b76;
+  --ring-light: #ffae88;
+  --ring-dark: #99513b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 0 18px;
+}
+.short {
+  --ring-color: #98ba98;
+  --ring-light: #c1d9ad;
+  --ring-dark: #4c775d;
+}
+.long {
+  --ring-color: #8dbdd0;
+  --ring-light: #b6e3ec;
+  --ring-dark: #4a839b;
+}
+.dial {
+  position: relative;
+  width: min(100%, 470px);
+  aspect-ratio: 1;
+}
+.ring {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.track,
+.progress,
+.glow {
+  fill: none;
+  stroke-width: 9;
+}
+.track {
+  stroke: var(--ring-dark);
+  opacity: 0.31;
+}
+.progress,
+.glow {
+  stroke: url(#timerGradient);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s linear;
+}
+.glow {
+  stroke-width: 14;
+  opacity: 0.25;
+}
+.inside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 4px;
+}
+.tomato {
+  color: var(--ring-color);
+  width: 57px;
+  height: 57px;
+  margin-bottom: 17px;
+}
+.inside h1 {
+  font-weight: 450;
+  font-size: clamp(20px, 2.2vw, 29px);
+  margin: 0 0 7px;
+  letter-spacing: -0.5px;
+}
+.time {
+  font-size: clamp(72px, 7.7vw, 108px);
+  font-weight: 480;
+  letter-spacing: -5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: #fff0e5;
+  text-shadow: 0 3px 20px #0002;
+}
+.inside p {
+  margin: 17px 0 0;
+  color: #c2b4ac;
+  font-size: clamp(15px, 1.6vw, 20px);
+  font-weight: 350;
+}
+.inside p span {
+  padding: 0 3px;
+}
+.paused {
+  position: absolute;
+  bottom: 17%;
+  font-size: 11px;
+  color: var(--ring-color);
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+.controls {
+  display: flex;
+  gap: 29px;
+  align-items: center;
+  margin-top: -1px;
+  position: relative;
+}
+.controls .secondary {
+  width: 61px;
+  height: 61px;
+  border: 1px solid #dcbba52c;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #a4866c13, #ffffff06);
+  color: #f4e3d3;
+}
+.controls .primary {
+  width: 91px;
+  height: 87px;
+  border-radius: 27px;
+  color: #ffecda;
+  background: linear-gradient(135deg, #bf684a, #a44c37);
+  border: 1px solid #f79b6eaa;
+  box-shadow:
+    0 0 28px #d3704528,
+    inset 0 1px 14px #f4b79013;
+}
+.short .primary {
+  background: linear-gradient(135deg, #65896c, #3e604c);
+  border-color: #99c49aaa;
+  box-shadow: 0 0 28px #6ab77825;
+}
+.long .primary {
+  background: linear-gradient(135deg, #5c90a6, #346377);
+  border-color: #96c8dfaa;
+  box-shadow: 0 0 28px #6ab7d825;
+}
+.primary:hover {
+  filter: brightness(1.14);
+}
+.primary svg {
+  margin-left: 2px;
+}
+.cycle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: #c1aaa0;
+  font-size: 10px;
+  letter-spacing: 0.2px;
+  margin-top: 29px;
+}
+.cycleDots {
+  display: flex;
+  gap: 6px;
+}
+.cycleDots i {
+  width: 5px;
+  height: 5px;
+  background: #d3a18a25;
+  border: 1px solid #d3a18a38;
+  border-radius: 50%;
+}
+.cycleDots i.filled {
+  background: var(--ring-color);
+  border-color: var(--ring-color);
+  box-shadow: 0 0 8px #f2a17a50;
+}
+.cycleMuted {
+  color: #93857e;
+}
+@media (max-width: 1100px) {
+  .controls {
+    gap: 23px;
+  }
+  .controls .primary {
+    width: 80px;
+    height: 77px;
+    border-radius: 24px;
+  }
+  .controls .secondary {
+    width: 55px;
+    height: 55px;
+  }
+  .tomato {
+    width: 45px;
+    height: 45px;
+    margin-bottom: 12px;
+  }
+  .cycleMuted {
+    display: none;
+  }
+}
+@media (max-height: 760px) and (min-width: 801px) {
+  .dial {
+    max-width: 380px;
+  }
+  .inside .time {
+    font-size: 84px;
+  }
+  .inside p {
+    margin-top: 10px;
+  }
+  .cycle {
+    margin-top: 20px;
+  }
+  .tomato {
+    height: 45px;
+    width: 45px;
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 800px) {
+  .timer {
+    padding-top: 0;
+  }
+  .dial {
+    max-width: 375px;
+  }
+  .time {
+    font-size: 88px;
+  }
+  .inside h1 {
+    font-size: 24px;
+  }
+  .inside p {
+    font-size: 17px;
+  }
+  .cycle {
+    margin-top: 20px;
+  }
+}

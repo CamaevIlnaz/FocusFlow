@@ -1,0 +1,8 @@
+node_modules
+dist
+release
+package-lock.json
+coverage
+public/assets
+build
+test-results
