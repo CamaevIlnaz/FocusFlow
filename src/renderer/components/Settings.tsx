@@ -88,7 +88,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className="rounded-[22px] bg-black/20 px-4 py-1 ring-1 ring-white/[0.07]">
       {title && (
-        <div className="pt-3 pb-1 text-[12px] font-semibold tracking-wide text-white/45 uppercase">
+        <div className="pt-3 pb-1 text-micro font-semibold tracking-wide text-white/50 uppercase">
           {title}
         </div>
       )}
@@ -128,7 +128,7 @@ function Tile({
           onError={() => setBroken(true)}
         />
       )}
-      <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/75 to-transparent px-2 pt-5 pb-1.5 text-left text-[11px] font-medium text-white">
+      <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/75 to-transparent px-2 pt-5 pb-1.5 text-left text-micro font-medium text-white">
         {preset.kind === 'video' && <Film className="size-3 shrink-0" />}
         <span className="truncate">{preset.title}</span>
       </span>
@@ -183,8 +183,8 @@ export function Settings() {
           Назад
         </GlassButton>
         <div className="min-w-0 flex-1">
-          <h1 className="text-[20px] leading-tight font-semibold">Настройки</h1>
-          <p className="flex items-center gap-1.5 text-[12px] text-white/50">
+          <h1 className="text-title font-semibold tracking-tight">Настройки</h1>
+          <p className="flex items-center gap-1.5 text-caption text-white/50">
             <Check className="size-3" /> Сохраняется автоматически
           </p>
         </div>
@@ -311,7 +311,7 @@ export function Settings() {
                   }}
                 />
               </Row>
-              <p className="pb-3 text-[12px] leading-relaxed text-white/45">
+              <p className="pb-3 text-caption leading-relaxed text-white/45">
                 Вне этого времени напоминания отдыхают вместе с&nbsp;вами. Одинаковое время&nbsp;—
                 напоминания круглосуточно.
               </p>
@@ -377,7 +377,7 @@ export function Settings() {
             <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-4">
               <div className="flex flex-col gap-4">
                 <div>
-                  <h2 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-white/70">
+                  <h2 className="mb-2 flex items-center gap-2 text-ui font-semibold text-white/70">
                     <Film className="size-4" /> Живые фоны
                     <span className="font-normal text-white/40">· видео Mixkit</span>
                   </h2>
@@ -393,7 +393,7 @@ export function Settings() {
                   </div>
                 </div>
                 <div>
-                  <h2 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-white/70">
+                  <h2 className="mb-2 flex items-center gap-2 text-ui font-semibold text-white/70">
                     <ImageIcon className="size-4" /> Фото
                     <span className="font-normal text-white/40">· Pexels и встроенные</span>
                   </h2>
@@ -428,7 +428,7 @@ export function Settings() {
                         Использовать загруженное
                       </GlassButton>
                     )}
-                    <p className="text-[11px] text-white/40">PNG, JPG, WebP · до 12 МБ</p>
+                    <p className="text-micro text-white/40">PNG, JPG, WebP · до 12 МБ</p>
                   </div>
                 </Group>
                 <Group>
@@ -455,7 +455,7 @@ export function Settings() {
                 </Group>
               </div>
             </div>
-            <p className="text-[11px] text-white/35">
+            <p className="text-micro text-white/35">
               Онлайн-фоны загружаются из&nbsp;интернета: фото — Pexels, видео — Mixkit, бесплатная
               лицензия. Без сети показывается встроенный фон.
             </p>
@@ -503,7 +503,7 @@ export function Settings() {
               >
                 Вернуть настройки по умолчанию
               </GlassButton>
-              <span className="text-[12px] text-white/40">FocusFlow 1.0.0</span>
+              <span className="text-caption text-white/40">FocusFlow 1.0.0</span>
             </div>
           </div>
         )}

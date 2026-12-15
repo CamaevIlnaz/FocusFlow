@@ -23,7 +23,7 @@ function dayText(key: string) {
 
 // A field the popover unfolds from: the kit's popover button, shaped like a GlassInput.
 const FIELD: Record<Size, string> = {
-  sm: '!h-8 !px-3 text-[13px] [&_svg]:!size-3.5',
+  sm: '!h-8 !px-3 text-ui [&_svg]:!size-3.5',
   md: '!h-10 !px-4 text-sm',
 };
 

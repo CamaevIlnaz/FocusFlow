@@ -4,6 +4,8 @@ import { useApp } from '../state/store';
 import { formatTime } from '../../shared/time';
 import { inHydrationWindow } from '../../modules/hydration/logic';
 import { useBackground } from '../state/background';
+import { GlassCounter } from '@/components/liquid-glass/glass-counter';
+import { Countdown } from './ui';
 
 const GOAL = 8;
 
@@ -40,11 +42,11 @@ export function Hydration() {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+          <h2 className="flex items-center gap-2 text-lead font-semibold tracking-tight">
             <Droplet className="size-[18px] text-[#64b5ff]" strokeWidth={2} />
             {active ? 'Время выпить воду!' : 'Водный баланс'}
           </h2>
-          <p className="mt-1 text-[12px] opacity-60">
+          <p className="mt-1 text-caption opacity-60">
             {active
               ? 'Поддерживай водный баланс'
               : quiet
@@ -55,11 +57,14 @@ export function Hydration() {
           </p>
         </div>
         {!active && (
-          <div className="text-right text-[28px] leading-none font-light tracking-tight tabular-nums">
+          <div
+            className="text-right text-[34px] leading-none font-semibold tracking-tight"
+            aria-label={quiet ? undefined : `Через ${formatTime(hydration.nextAt - now)}`}
+          >
             {quiet ? (
               <Moon className="size-6 opacity-70" strokeWidth={1.5} />
             ) : (
-              formatTime(hydration.nextAt - now)
+              <Countdown ms={hydration.nextAt - now} />
             )}
           </div>
         )}
@@ -75,8 +80,10 @@ export function Hydration() {
             className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i < hydration.glasses ? 'bg-[#64b5ff]' : 'bg-current/15'}`}
           />
         ))}
-        <span className="ml-2 shrink-0 text-[12px] opacity-60 tabular-nums">
-          {hydration.glasses} {glassesLabel(hydration.glasses)}
+        {/* As the kit's activity card: the figure rolls, the goal is dimmed. */}
+        <span aria-hidden className="ml-2 shrink-0 text-ui font-semibold tabular-nums">
+          <GlassCounter value={hydration.glasses} />
+          <span className="opacity-50">/{GOAL}</span>
         </span>
       </div>
 

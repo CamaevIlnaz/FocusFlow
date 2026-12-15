@@ -2,6 +2,25 @@ import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from
 import { GlassButton, type GlassButtonProps } from '@/components/liquid-glass';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { Checkbox, type CheckboxProps } from '@/components/liquid-glass/controls/Checkbox';
+import { GlassCounter } from '@/components/liquid-glass/glass-counter';
+
+const TWO = { minimumIntegerDigits: 2, useGrouping: false };
+
+/**
+ * Minutes and seconds on the kit's rolling drums (GlassCounter): each digit that changes turns
+ * down to its new value, the way a countdown goes. Seconds are rounded up, as in formatTime.
+ * Decorative: the element around it carries the readable time.
+ */
+export function Countdown({ ms, className = '' }: { ms: number; className?: string }) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return (
+    <span aria-hidden className={`inline-flex items-center tabular-nums ${className}`}>
+      <GlassCounter value={Math.floor(seconds / 60)} follow format={TWO} />
+      <span className="px-[0.03em] pb-[0.08em]">:</span>
+      <GlassCounter value={seconds % 60} follow format={TWO} />
+    </span>
+  );
+}
 
 /** A plain panel: layout belongs to plain elements, glass belongs to the controls on them. */
 export function Panel({
@@ -78,8 +97,8 @@ export function Row({
   return (
     <div className="flex min-h-12 items-center justify-between gap-4 border-b border-white/[0.06] py-2 last:border-b-0">
       <div className="min-w-0">
-        <div className="text-[14px] font-medium text-white/90">{title}</div>
-        {hint && <div className="mt-0.5 text-[12px] text-white/45">{hint}</div>}
+        <div className="text-body-sm font-medium text-white/90">{title}</div>
+        {hint && <div className="mt-0.5 text-caption text-white/45">{hint}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-2">{children}</div>
     </div>
@@ -124,7 +143,7 @@ export function NumberField({
       clearable={false}
       className="!w-28"
       inputClassName="text-right tabular-nums"
-      end={unit ? <span className="pr-1 text-[12px] text-current/55">{unit}</span> : undefined}
+      end={unit ? <span className="pr-1 text-caption text-current/55">{unit}</span> : undefined}
       value={draft}
       onValueChange={(next: string) => setDraft(next)}
       onBlur={commit}

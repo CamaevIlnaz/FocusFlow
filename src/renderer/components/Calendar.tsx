@@ -46,7 +46,7 @@ export function Calendar({
           type="button"
           aria-label="Выбрать месяц и год"
           aria-expanded={months}
-          className="flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[14px] font-semibold capitalize outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-3.5"
+          className="flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-body-sm font-semibold capitalize outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-3.5"
           onClick={() => setMonths(!months)}
         >
           {months
@@ -75,7 +75,7 @@ export function Calendar({
                 key={name}
                 type="button"
                 aria-pressed={chosen}
-                className={`h-11 cursor-pointer rounded-2xl text-[13px] capitalize outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${chosen ? 'bg-[#0a84ff] font-semibold text-white' : 'bg-current/[0.06] hover:bg-current/15'}`}
+                className={`h-11 cursor-pointer rounded-2xl text-ui capitalize outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${chosen ? 'bg-[#0a84ff] font-semibold text-white' : 'bg-current/[0.06] hover:bg-current/15'}`}
                 onClick={() => {
                   setMonth(new Date(month.getFullYear(), index, 1, 12));
                   setMonths(false);
@@ -89,7 +89,7 @@ export function Calendar({
       )}
       <div className={`grid grid-cols-7 gap-0.5 text-center ${months ? 'hidden' : ''}`}>
         {WEEKDAYS.map((day) => (
-          <span key={day} className="py-1 text-[11px] font-medium opacity-45">
+          <span key={day} className="py-1 text-micro font-medium opacity-45">
             {day}
           </span>
         ))}
@@ -101,7 +101,7 @@ export function Calendar({
             <button
               key={key}
               type="button"
-              className={`relative grid h-8 cursor-pointer place-items-center rounded-full text-[13px] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${
+              className={`relative grid h-8 cursor-pointer place-items-center rounded-full text-ui tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${
                 chosen
                   ? 'bg-[#0a84ff] font-semibold text-white'
                   : `hover:bg-current/10 ${outside ? 'opacity-35' : ''}`
@@ -121,7 +121,7 @@ export function Calendar({
       </div>
       <button
         type="button"
-        className="mt-1 h-9 cursor-pointer rounded-full bg-current/10 text-[13px] font-semibold hover:bg-current/15"
+        className="mt-1 h-9 cursor-pointer rounded-full bg-current/10 text-ui font-semibold hover:bg-current/15"
         onClick={() => onSelect(today)}
       >
         Вернуться к сегодняшнему дню

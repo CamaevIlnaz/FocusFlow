@@ -1,10 +1,10 @@
 import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
-import { GlassButton, GlassBadge } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass';
 import { useApp } from '../state/store';
 import { remainingTime } from '../../modules/pomodoro/logic';
 import { formatTime, minutesLabel } from '../../shared/time';
 import type { Mode } from '../../shared/types';
-import { IconGlassButton, Panel } from './ui';
+import { Countdown, IconGlassButton, Panel } from './ui';
 
 // Tailwind reads class names from the source as written: every colour class is a literal here.
 const PHASE: Record<Mode, { badge: string; title: string; color: string; tint: string }> = {
@@ -27,9 +27,6 @@ const PHASE: Record<Mode, { badge: string; title: string; color: string; tint: s
     tint: 'bg-[#1e9bd7] text-white',
   },
 };
-
-const R = 128;
-const C = 2 * Math.PI * R;
 
 export function Timer() {
   const timer = useApp((s) => s.data.timer);
@@ -54,11 +51,17 @@ export function Timer() {
     >
       <header className="flex w-full items-center justify-between">
         <div className="flex items-center gap-3">
-          <GlassBadge className={phase.tint}>{phase.badge}</GlassBadge>
-          <span className="text-[13px] text-white/60">{phase.title}</span>
+          {/* A plain pill, as the kit's chips: GlassBadge is a running marquee, which cut the
+              short word into «ус • Фоку». */}
+          <span
+            className={`inline-flex h-6 items-center rounded-full px-2.5 text-micro font-semibold tracking-wide uppercase ${phase.tint}`}
+          >
+            {phase.badge}
+          </span>
+          <span className="text-ui text-white/60">{phase.title}</span>
         </div>
         <span
-          className="text-[13px] text-white/60 tabular-nums"
+          className="text-ui text-white/60 tabular-nums"
           aria-label={`Завершено циклов: ${timer.completedFocus}`}
         >
           Цикл {done + 1} из {cycles}
@@ -66,48 +69,26 @@ export function Timer() {
       </header>
 
       <div className="relative grid aspect-square w-[min(100%,300px)] place-items-center">
-        <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 300 300" aria-hidden>
-          <defs>
-            <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor={phase.color} stopOpacity="0.5" />
-              <stop offset="1" stopColor={phase.color} />
-            </linearGradient>
-          </defs>
-          <circle
-            cx="150"
-            cy="150"
-            r={R}
-            fill="none"
-            stroke="rgb(255 255 255 / 0.08)"
-            strokeWidth="10"
-          />
-          <circle
-            className={paused ? 'ring-breathe' : ''}
-            cx="150"
-            cy="150"
-            r={R}
-            fill="none"
-            stroke="url(#ring)"
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray={C}
-            strokeDashoffset={C * (1 - progress)}
-            style={{ transition: 'stroke-dashoffset .35s linear' }}
-          />
-        </svg>
+        {/* The kit's activity ring: the share left, in the phase's colour, over a faint track. */}
+        <span
+          aria-hidden
+          className={`ring absolute inset-0 rounded-full ${paused ? 'ring-breathe' : ''}`}
+          style={{ ['--ring' as string]: progress, ['--ring-colour' as string]: phase.color }}
+        />
         <div className="flex flex-col items-center">
+          {/* As the kit's clock: a large semibold figure, its digits rolling on drums. */}
           <div
             role="timer"
             aria-label={`Осталось ${formatTime(remaining)}`}
-            className="text-[68px] leading-none font-extralight tracking-[-0.04em] tabular-nums"
+            className="text-[72px] leading-none font-semibold tracking-tight"
           >
-            {formatTime(remaining)}
+            <Countdown ms={remaining} />
           </div>
-          <p className="mt-3 text-[13px] text-white/55">
+          <p className="mt-3 text-ui font-medium text-white/60">
             {timer.mode === 'focus' ? 'Работа' : 'Перерыв'} · {minutesLabel(timer.totalMs / 60_000)}
           </p>
           <span
-            className={`mt-2 h-5 text-[11px] font-semibold tracking-[0.12em] text-white/70 uppercase transition-opacity ${paused ? 'opacity-100' : 'opacity-0'}`}
+            className={`mt-2 h-5 text-micro font-semibold tracking-wide text-white/60 uppercase transition-opacity ${paused ? 'opacity-100' : 'opacity-0'}`}
           >
             На паузе
           </span>
@@ -144,7 +125,7 @@ export function Timer() {
             <SkipForward />
           </IconGlassButton>
         </div>
-        <div className="flex items-center gap-2.5 text-[12px] text-white/50">
+        <div className="flex items-center gap-2.5 text-caption text-white/50">
           <span className="flex gap-1.5" aria-hidden>
             {Array.from({ length: cycles }, (_, i) => (
               <i

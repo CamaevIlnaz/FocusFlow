@@ -45,7 +45,7 @@ import { IconGlassButton, NamedCheckbox, Panel } from './ui';
 
 function FieldLabel({ children, hint }: { children: string; hint?: string }) {
   return (
-    <span className="mb-1.5 block px-1 text-[13px] font-medium opacity-75">
+    <span className="mb-1.5 block px-1 text-ui font-medium opacity-75">
       {children} {hint && <span className="font-normal opacity-60">{hint}</span>}
     </span>
   );
@@ -235,10 +235,10 @@ export function Tasks() {
     <Panel aria-label="Ежедневные задачи" className="flex min-h-0 flex-1 flex-col p-5 pb-4">
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-baseline gap-2 text-[17px] font-semibold">
+          <h2 className="flex items-baseline gap-2 text-lead font-semibold tracking-tight">
             Задачи
             {tasks.length > 0 && (
-              <span className="text-[13px] font-normal text-white/50 tabular-nums">
+              <span className="text-ui font-normal text-white/50 tabular-nums">
                 {tasks.length - remaining} из {tasks.length}
               </span>
             )}
@@ -291,8 +291,10 @@ export function Tasks() {
             <div className="mb-1 grid size-12 place-items-center rounded-2xl bg-white/[0.07] text-white/60">
               <ClipboardList className="size-6" strokeWidth={1.4} />
             </div>
-            <h3 className="text-[15px] font-semibold">Пространство для ваших планов</h3>
-            <p className="text-[13px] text-white/50">Освободите мысли. Запишите главное.</p>
+            <h3 className="text-body font-semibold tracking-tight">
+              Пространство для ваших планов
+            </h3>
+            <p className="text-ui text-white/50">Освободите мысли. Запишите главное.</p>
             <GlassButton
               size="sm"
               className="mt-2"
@@ -345,13 +347,13 @@ export function Tasks() {
                 <button
                   type="button"
                   title="Редактировать задачу"
-                  className={`min-w-0 flex-1 cursor-pointer truncate py-2 text-left text-[14px] outline-none focus-visible:underline ${task.completed ? 'text-white/40 line-through' : 'text-white/90'}`}
+                  className={`min-w-0 flex-1 cursor-pointer truncate py-2 text-left text-body-sm outline-none focus-visible:underline ${task.completed ? 'text-white/40 line-through' : 'text-white/90'}`}
                   onClick={() => openEditor(task)}
                 >
                   {task.title}
                 </button>
                 {task.time && (
-                  <span className="shrink-0 text-[12px] text-white/45 tabular-nums">
+                  <span className="shrink-0 text-caption text-white/45 tabular-nums">
                     {task.time}
                   </span>
                 )}
@@ -398,7 +400,7 @@ export function Tasks() {
       </div>
 
       {tasks.length > 0 && (
-        <footer className="mt-2 flex items-center justify-between border-t border-white/[0.07] pt-3 text-[12px] text-white/50">
+        <footer className="mt-2 flex items-center justify-between border-t border-white/[0.07] pt-3 text-caption text-white/50">
           <span className="tabular-nums">{remaining > 0 ? `Осталось: ${remaining}` : ''}</span>
           {remaining > 0 ? (
             <GlassButton

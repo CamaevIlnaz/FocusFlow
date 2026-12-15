@@ -66,10 +66,10 @@ export function App() {
             className="size-6"
             draggable={false}
           />
-          <span data-tauri-drag-region className="text-[15px] font-semibold tracking-tight">
-            Focus<span className="font-light text-white/70">Flow</span>
+          <span data-tauri-drag-region className="font-display text-lead">
+            Focus<span className="text-white/60">Flow</span>
           </span>
-          <span data-tauri-drag-region className="hidden text-[12px] text-white/40 sm:inline">
+          <span data-tauri-drag-region className="hidden text-caption text-white/40 sm:inline">
             · время для важного
           </span>
         </div>
