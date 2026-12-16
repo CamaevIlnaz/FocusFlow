@@ -1,3 +1,5 @@
+import type { MusicBridge } from './music';
+
 export type Mode = 'focus' | 'short' | 'long';
 
 export interface Settings {
@@ -88,6 +90,7 @@ export interface Bridge {
   onNavigate: (listener: (page: 'home' | 'settings') => void) => () => void;
   window: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
   pickBackground: () => Promise<string | null>;
+  music?: MusicBridge;
 }
 
 declare global {

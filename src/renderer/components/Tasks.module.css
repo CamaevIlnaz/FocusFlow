@@ -83,7 +83,7 @@
   flex: 1;
   overflow-y: auto;
   min-height: 155px;
-  max-height: 258px;
+  max-height: 226px;
   padding: 0 0 4px;
   scrollbar-width: thin;
   scrollbar-color: #9c806750 transparent;
@@ -409,5 +409,28 @@
   }
   .more {
     opacity: 0.5;
+  }
+}
+@media (max-height: 760px) and (min-width: 801px) {
+  .card {
+    min-height: 208px;
+    padding-block: 11px 6px;
+  }
+  .header {
+    padding-bottom: 7px;
+  }
+  .list {
+    min-height: 132px;
+    max-height: 151px;
+  }
+  .row {
+    min-height: 35px;
+  }
+  .empty {
+    min-height: 133px;
+    padding-block: 6px;
+  }
+  .empty p {
+    margin-bottom: 9px;
   }
 }

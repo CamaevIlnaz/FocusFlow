@@ -4,6 +4,7 @@ import {
   dialog,
   ipcMain,
   powerMonitor,
+  protocol,
   screen,
   type IpcMainInvokeEvent,
 } from 'electron';
@@ -17,6 +18,12 @@ import { deliverNotification } from '../modules/notifications';
 import { reduce, tick } from '../shared/engine';
 import { parseAction } from '../shared/validation';
 import type { Action } from '../shared/types';
+import { MUSIC_SCHEME, MUSIC_TYPES } from '../shared/music';
+import { openMusicLibrary } from '../modules/music/library';
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: MUSIC_SCHEME, privileges: { standard: true, secure: true, stream: true } },
+]);
 
 const directory = dirname(fileURLToPath(import.meta.url));
 let window: BrowserWindow | null = null;
@@ -102,6 +109,9 @@ else {
         },
       });
       const activeWindow = window;
+      const music = openMusicLibrary(dataDirectory);
+      const windowProtocol = activeWindow.webContents.session.protocol;
+      windowProtocol.handle(MUSIC_SCHEME, music.serve);
       // On Windows, the floating level can lose topmost when placed below the taskbar.
       const topLevel = process.platform === 'win32' ? 'pop-up-menu' : 'floating';
       activeWindow.setAlwaysOnTop(data.settings.app.alwaysOnTop, topLevel);
@@ -197,6 +207,27 @@ else {
         const mime = extension === '.png' ? 'png' : extension === '.webp' ? 'webp' : 'jpeg';
         return `data:image/${mime};base64,${(await readFile(path)).toString('base64')}`;
       });
+      ipcMain.handle('focusflow:music:load', (event) => {
+        trusted(event);
+        return music.load();
+      });
+      ipcMain.handle('focusflow:music:import', async (event) => {
+        trusted(event);
+        const result = await dialog.showOpenDialog(activeWindow, {
+          title: 'Добавить фоновую музыку',
+          filters: [{ name: 'Аудиофайлы', extensions: Object.keys(MUSIC_TYPES) }],
+          properties: ['openFile', 'multiSelections'],
+        });
+        return music.importTracks(result.canceled ? [] : result.filePaths);
+      });
+      ipcMain.handle('focusflow:music:remove', (event, id: unknown) => {
+        trusted(event);
+        return music.removeTrack(id);
+      });
+      ipcMain.handle('focusflow:music:volume', (event, volume: unknown) => {
+        trusted(event);
+        music.setVolume(volume);
+      });
 
       function saveBounds() {
         if (!activeWindow.isDestroyed())
@@ -240,7 +271,17 @@ else {
         saveBounds();
         storage.save(data);
         tray.destroy();
-        for (const channel of ['load', 'dispatch', 'window', 'background'])
+        windowProtocol.unhandle(MUSIC_SCHEME);
+        for (const channel of [
+          'load',
+          'dispatch',
+          'window',
+          'background',
+          'music:load',
+          'music:import',
+          'music:remove',
+          'music:volume',
+        ])
           ipcMain.removeHandler(`focusflow:${channel}`);
       };
       app.on('activate', () => activeWindow.show());

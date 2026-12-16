@@ -149,3 +149,15 @@
     gap: 5px;
   }
 }
+@media (max-height: 760px) and (min-width: 801px) {
+  .card {
+    min-height: 207px;
+    padding-block: 15px 24px;
+  }
+  .active .subtitle {
+    margin-bottom: 14px;
+  }
+  .daily {
+    bottom: 8px;
+  }
+}

@@ -28,5 +28,11 @@ const bridge: Bridge = {
   },
   window: (action) => ipcRenderer.invoke('focusflow:window', action),
   pickBackground: () => ipcRenderer.invoke('focusflow:background'),
+  music: {
+    load: () => ipcRenderer.invoke('focusflow:music:load'),
+    importTracks: () => ipcRenderer.invoke('focusflow:music:import'),
+    removeTrack: (id) => ipcRenderer.invoke('focusflow:music:remove', id),
+    setVolume: (volume) => ipcRenderer.invoke('focusflow:music:volume', volume),
+  },
 };
 contextBridge.exposeInMainWorld('focusflow', bridge);

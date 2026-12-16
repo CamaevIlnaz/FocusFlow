@@ -1,12 +1,12 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentPropsWithRef, type ReactNode } from 'react';
 
 export function IconButton({
   label,
   children,
   className = '',
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
+}: ComponentPropsWithRef<'button'> & { label: string; children: ReactNode }) {
   return (
     <button
       type="button"

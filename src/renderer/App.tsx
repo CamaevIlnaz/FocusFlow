@@ -5,6 +5,7 @@ import { Timer } from './components/Timer';
 import { Hydration } from './components/Hydration';
 import { Tasks } from './components/Tasks';
 import { Settings } from './components/Settings';
+import { MusicPlayer } from './components/Music';
 import { IconButton } from './components/Shared';
 import type { CSSProperties } from 'react';
 import './global.css';
@@ -86,10 +87,7 @@ export function App() {
             <div className="right-column">
               <Hydration />
               <Tasks />
-            </div>
-            <div className="quiet-note">
-              <Leaf size={12} strokeWidth={1.3} />
-              <span>Всё важное начинается с одного спокойного шага.</span>
+              <MusicPlayer />
             </div>
           </div>
         )}

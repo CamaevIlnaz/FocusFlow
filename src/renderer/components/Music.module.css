@@ -1,0 +1,240 @@
+.card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #b7968049;
+  border-radius: 21px;
+  padding: 12px 19px;
+  background:
+    radial-gradient(ellipse at 0% 100%, #a5673e27, transparent 70%),
+    linear-gradient(
+      115deg,
+      rgb(57 48 42 / calc(var(--panel-opacity) - 0.28)),
+      rgb(36 34 34 / calc(var(--panel-opacity) - 0.2))
+    );
+  box-shadow:
+    inset 1px 0 0 #f6bd9012,
+    0 15px 35px #0001;
+}
+.top,
+.progress,
+.buttons {
+  display: flex;
+  align-items: center;
+}
+.top {
+  justify-content: space-between;
+  gap: 8px;
+}
+.info {
+  min-width: 0;
+}
+.info h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.info p,
+.addLink {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #c9b9ae;
+}
+.info p,
+.library li span,
+.playlist li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.addLink {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.addLink:hover {
+  color: #ffe6d3;
+}
+.buttons {
+  flex-shrink: 0;
+  gap: clamp(2px, 0.8vw, 11px);
+}
+.buttons button {
+  width: 33px;
+  height: 34px;
+  border-radius: 50%;
+}
+.buttons button:hover:not(:disabled),
+.buttons button[aria-expanded='true'] {
+  background: #e8ba9520;
+}
+.buttons button.play {
+  width: 43px;
+  height: 43px;
+  color: #fff0e2;
+  background: linear-gradient(145deg, #bf684a, #a44c37);
+  border: 1px solid #ffa97daa;
+  box-shadow: 0 0 21px #ce765742;
+}
+.buttons button.play:hover:not(:disabled) {
+  background: linear-gradient(145deg, #d47c5e, #b45b43);
+}
+.progress {
+  gap: 12px;
+  margin-top: 6px;
+}
+.progress span {
+  color: #ddc8bb;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.card input[type='range'] {
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 22px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  background: none;
+}
+.card input[type='range']::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #f8a07b var(--progress), #59443a var(--progress));
+}
+.card input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4px;
+  background: #ffdbc7;
+  border-radius: 50%;
+}
+.card input[type='range']::-moz-range-track {
+  height: 5px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #f8a07b var(--progress), #59443a var(--progress));
+}
+.card input[type='range']::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  background: #ffdbc7;
+  border: 0;
+  border-radius: 50%;
+}
+.card input[type='range']:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.popup {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 7px);
+  right: 0;
+  width: min(295px, 100%);
+  padding: 13px;
+  border: 1px solid #ad8769a0;
+  border-radius: 14px;
+  background: #2b2421;
+  box-shadow: 0 9px 24px #0007;
+  font-size: 13px;
+}
+.popup h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.volume {
+  width: 184px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+}
+.volume output {
+  color: #f5b393;
+  font-variant-numeric: tabular-nums;
+}
+.volume input {
+  grid-column: 1 / -1;
+}
+.playlist,
+.library {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 175px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.playlist li button,
+.library li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.playlist button {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.playlist svg {
+  flex-shrink: 0;
+}
+.playlist button:hover,
+.playlist [aria-current='true'] {
+  background: #d78d6233;
+  color: #ffe1ce;
+}
+.empty {
+  color: #c9b9ae;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.library li {
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #a68d7834;
+  font-size: 13px;
+}
+.library li button {
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+}
+@media (max-width: 1100px) {
+  .card {
+    padding-inline: 13px;
+  }
+  .buttons {
+    gap: 3px;
+  }
+  .buttons button {
+    width: 29px;
+  }
+  .buttons button.play {
+    width: 37px;
+    height: 37px;
+  }
+}
+@media (max-width: 500px) {
+  .top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .buttons {
+    justify-content: space-between;
+  }
+}

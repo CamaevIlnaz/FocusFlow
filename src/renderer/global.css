@@ -127,9 +127,12 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
-  align-items: center;
+  align-items: safe center;
   gap: clamp(18px, 2.5vw, 40px);
-  padding: 3px 30px 38px 23px;
+  padding: 4px 30px 15px 23px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9c806750 transparent;
   animation: appear 0.5s ease both;
 }
 .right-column {
@@ -137,7 +140,6 @@
   flex-direction: column;
   gap: 19px;
   min-width: 0;
-  padding-bottom: 10px;
 }
 .water-glass {
   position: absolute;
@@ -148,23 +150,6 @@
   object-fit: contain;
   opacity: 0.88;
   filter: drop-shadow(4px 9px 9px #0004);
-}
-.quiet-note {
-  position: absolute;
-  bottom: 21px;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  font-size: 9px;
-  letter-spacing: 0.25px;
-  color: #8b8075;
-  opacity: 0.8;
-}
-.quiet-note svg {
-  color: #9c9b7c;
 }
 .scene-signature {
   position: absolute;
@@ -287,16 +272,12 @@
   }
   .dashboard {
     gap: 18px;
-    padding: 0 23px 35px 17px;
+    padding: 4px 23px 12px 17px;
   }
   .titlebar {
     padding-left: 24px;
     height: 55px;
     min-height: 55px;
-  }
-  .quiet-note {
-    bottom: 15px;
-    font-size: 8px;
   }
   .scene-signature {
     bottom: 17px;
@@ -319,17 +300,15 @@
     height: 51px;
     min-height: 51px;
   }
-  .dashboard {
-    padding-bottom: 30px;
-  }
   .right-column {
-    gap: 14px;
+    gap: 12px;
+  }
+  .water-glass {
+    top: 20px;
+    height: calc(100% - 35px);
   }
   .scene-signature {
     display: none;
-  }
-  .quiet-note {
-    bottom: 13px;
   }
 }
 @media (max-width: 800px) {
@@ -350,7 +329,7 @@
   .dashboard {
     display: flex;
     flex-direction: column;
-    padding: 10px 22px 48px;
+    padding: 10px 22px 22px;
     gap: 25px;
   }
   .dashboard > section {
@@ -362,10 +341,6 @@
   }
   .scene-signature {
     display: none;
-  }
-  .quiet-note {
-    font-size: 8px;
-    bottom: 19px;
   }
   .water-glass {
     right: 14px;

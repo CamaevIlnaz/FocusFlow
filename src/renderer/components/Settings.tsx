@@ -16,6 +16,7 @@ import { useApp } from '../state/store';
 import { bridge } from '../state/bridge';
 import { playSound } from '../sound';
 import { Modal } from './Shared';
+import { MusicSettings } from './Music';
 import styles from './Settings.module.css';
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -391,6 +392,7 @@ export function Settings() {
             />
           </Row>
         </section>
+        <MusicSettings className={`${styles.card} ${styles.appCard}`} />
         <section className={`${styles.card} ${styles.appCard}`}>
           <h2>
             <Monitor size={20} />

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { _electron as electron } from 'playwright';
 
@@ -81,7 +81,7 @@ try {
   await page.getByRole('heading', { name: 'Фокус', exact: true }).waitFor();
   console.log('✓ Запуск, пауза, продолжение, сброс и пропуск этапов');
 
-  await page.getByRole('button', { name: 'Выпить сейчас' }).click();
+  await page.getByRole('button', { name: /^(Выпить сейчас|Выпито)$/ }).click();
   assert.ok((await state(page)).hydration.glasses > 0);
   for (const title of [
     'Подготовить отчёт',
@@ -248,13 +248,86 @@ try {
     layout.scrollWidth <= layout.width && layout.scrollHeight <= layout.height,
     JSON.stringify(layout),
   );
+
+  // The dialog returns disposable fixtures. Import and streaming still use the real preload and main process.
+  await page.evaluate(async () => {
+    const music = window.focusflow.music;
+    for (const track of (await music.load()).tracks) await music.removeTrack(track.id);
+  });
+  const tone = await readFile('public/assets/focus.wav');
+  const wave = Buffer.concat([tone.subarray(0, 44), ...Array(24).fill(tone.subarray(44))]);
+  wave.writeUInt32LE(wave.length - 8, 4);
+  wave.writeUInt32LE(wave.length - 44, 40);
+  const audioFiles = ['Вечер.wav', 'Лес.wav'].map((name) => resolve('test-results', name));
+  await Promise.all(audioFiles.map((path) => writeFile(path, wave)));
+  await application.evaluate(({ dialog }, filePaths) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths });
+  }, audioFiles);
+  await page.getByRole('button', { name: 'Открыть настройки' }).click();
+  await page.getByRole('button', { name: 'Загрузить треки' }).click();
+  await page.getByRole('button', { name: 'Удалить трек Лес.wav' }).waitFor();
+  await Promise.all(audioFiles.map((path) => rm(path)));
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  const musicCard = page.getByRole('region', { name: 'Фоновая музыка' });
+  const trackButton = (name) => musicCard.getByRole('button', { name, exact: true });
+  await trackButton('Громкость музыки').click();
+  await musicCard.getByRole('slider', { name: 'Уровень громкости музыки' }).fill('27');
+  assert.equal(await page.evaluate(async () => (await window.focusflow.music.load()).volume), 0.27);
+  await page.keyboard.press('Escape');
+  await trackButton('Воспроизвести музыку').click();
+  const seek = musicCard.getByRole('slider', { name: 'Позиция воспроизведения' });
+  await seek.fill('12');
+  await page.waitForFunction(
+    () => Number(document.querySelector('[aria-label="Позиция воспроизведения"]').value) > 12.1,
+  );
+  await trackButton('Следующий трек').click();
+  await musicCard.getByText('Лес.wav', { exact: true }).waitFor();
+  await trackButton('Список треков').click();
+  await trackButton('Вечер.wav').click();
+  await musicCard.getByText('Вечер.wav', { exact: true }).waitFor();
+  await page.waitForFunction(
+    () => Number(document.querySelector('[aria-label="Позиция воспроизведения"]').value) > 0,
+  );
+  const position = Number(await seek.inputValue());
+  await page.getByRole('button', { name: 'Открыть настройки' }).click();
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.getByRole('button', { name: 'Свернуть окно', exact: true }).click();
+  await page.waitForFunction(
+    (before) =>
+      Number(document.querySelector('[aria-label="Позиция воспроизведения"]').value) > before + 0.5,
+    position,
+  );
+  await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore());
+  await trackButton('Приостановить музыку').click();
+  await trackButton('Воспроизвести музыку').waitFor();
+  await trackButton('Список треков').click();
+  await page.screenshot({ path: resolve('test-results/screenshots/music.png'), scale: 'css' });
+  await page.keyboard.press('Escape');
+  const savedMusic = await page.evaluate(() => window.focusflow.music.load());
+  await quit();
+  page = await launch();
+  assert.deepEqual(await page.evaluate(() => window.focusflow.music.load()), savedMusic);
+  await page.getByRole('button', { name: 'Открыть настройки' }).click();
+  await page.getByRole('button', { name: 'Удалить трек Вечер.wav' }).click();
+  await page.getByRole('button', { name: 'Удалить трек Вечер.wav' }).waitFor({ state: 'detached' });
+  assert.equal(
+    await page.evaluate(async () => (await window.focusflow.music.load()).tracks.length),
+    1,
+  );
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  console.log('✓ Фоновая музыка: импорт, перемотка, плейлист, громкость, фон и восстановление');
+
   await page.getByRole('button', { name: 'Закрыть окно', exact: true }).click();
   assert.equal(
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()),
     false,
   );
   await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show());
-  assert.deepEqual(errors, [], `Ошибки renderer: ${errors.join('\n')}`);
+  // Chromium cancels active range requests when changing a track or disposing the player.
+  const unexpected = errors.filter(
+    (error) => !/^focusflow-music:\/\/.*: net::ERR_ABORTED$/.test(error),
+  );
+  assert.deepEqual(unexpected, [], `Ошибки renderer: ${unexpected.join('\n')}`);
   console.log('✓ Компактное окно, закрытие в трей, отсутствие ошибок renderer и ресурсов');
   await quit();
   console.log('\nВсе проверки настоящего приложения Electron пройдены.');

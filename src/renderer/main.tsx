@@ -4,6 +4,7 @@ import { App } from './App';
 import { bridge } from './state/bridge';
 import { useApp } from './state/store';
 import { playSound } from './sound';
+import { initializeMusic } from './state/music';
 
 const unsubscribe = bridge.subscribe((data) => useApp.getState().setData(data));
 const unsubscribeEvents = bridge.onEvent((event) => {
@@ -16,6 +17,7 @@ const unsubscribeEvents = bridge.onEvent((event) => {
   useApp.getState().notify(event.title);
 });
 const unsubscribeNavigate = bridge.onNavigate((page) => useApp.getState().navigate(page));
+const disposeMusic = initializeMusic();
 const interval = setInterval(() => useApp.setState({ now: Date.now() }), 250);
 void bridge
   .load()
@@ -31,12 +33,14 @@ if (import.meta.hot)
     unsubscribe();
     unsubscribeEvents();
     unsubscribeNavigate();
+    disposeMusic();
     clearInterval(interval);
   });
 window.addEventListener('beforeunload', () => {
   unsubscribe();
   unsubscribeEvents();
   unsubscribeNavigate();
+  disposeMusic();
   clearInterval(interval);
 });
 
